@@ -226,7 +226,7 @@ pub fn make(e: &Elf, f: Func, sig: Sig, count: usize, seed: u64, budget: Duratio
             while at < p.end && let Some(s) = lift::one(e, at | p.thumb as u64) {
                 fn dig(x: &ir::E, num: &mut dyn FnMut(u64)) { if let ir::E::K(v) = x { num(*v) } x.parts(&mut |q| dig(q, num)) }
                 for c in &s.code { match c { ir::S::Set(_, x) | ir::S::Br(x, _) => dig(x, &mut num), ir::S::Fl(_, f) => { dig(&f.a, &mut num); dig(&f.b, &mut num) } _ => {} } }
-                let next = s.next & !(e.arch == Arch::Arm) as u64;
+                let next = s.next & !((e.arch == Arch::Arm) as u64);
                 code.push((at, (next - at) as usize, s.end));
                 at = next;
             }

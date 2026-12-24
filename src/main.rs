@@ -54,7 +54,8 @@ pub const HELP: &str = "Sqetch (ERE engine): everything, reverse engineered.
   ere diff      <old> <new>              what changed between two builds
   ere cases     <file> <fn> <signature>  test cases that capture a function's behaviour
   ere verify    <file> <fn> <sig> -- CMD check that a rewrite (CMD) matches the original
-  ere rewrite   <file> <fn> <sig> --model CMD   have an LLM rewrite a function, tested until it matches
+  ere rewrite   <file> <fn> <sig> --model M   have an LLM rewrite a function, tested until it matches. M is a
+                                         command that reads a prompt, or a service: https://host/v1#model
   ere unpack    <file> <folder>          write out the parts of a firmware image or archive
   ere model     <file>                   architecture, size and quantization of model weights
   ere model-diff <a> <b>                 whether one model derives from another, and what changed
@@ -566,8 +567,8 @@ pub fn exec(cmd: &str, a: &[&str], opt: &Opt) -> Result<String, String> {
             }
             "rewrite" => {
                 let sig = spec::Sig::parse(arg(2)?)?;
-                let model = shell(opt.model.as_deref().ok_or("rewrite needs a model: a command that reads a prompt and prints code. An agent that writes the code itself should use cases and verify instead")?);
-                let d = drive::rewrite(&e, arg(1)?, sig, opt.lang.as_deref(), &model, opt.rounds.unwrap_or(5), opt.seed.unwrap_or(1), opt.out.as_deref().unwrap_or("ere-out"), opt.tol)?;
+                let model = opt.model.as_deref().filter(|m| !m.trim().is_empty()).ok_or("rewrite needs a model, after --model: a command that reads a prompt and prints code, or a service such as https://api.openai.com/v1#NAME with its key in SQETCH_API_KEY. An agent that writes the code itself should use cases and verify instead")?;
+                let d = drive::rewrite(&e, arg(1)?, sig, opt.lang.as_deref(), model, opt.rounds.unwrap_or(5), opt.seed.unwrap_or(1), opt.out.as_deref().unwrap_or("ere-out"), opt.tol)?;
                 let _ = write!(o, "{}", d.log);
                 if d.passed { let _ = write!(o, "\nVerified: the {} rewrite matches the original on every test, after {} round{}.\nSaved to {}\n", d.lang, d.rounds, if d.rounds == 1 { "" } else { "s" }, d.path.display()); }
                 else { let _ = write!(o, "\nNot verified after {} rounds. The latest attempt is saved to {} for you to look at.\n", d.rounds, d.path.display()); return Err(o); }
