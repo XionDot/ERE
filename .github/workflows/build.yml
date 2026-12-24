@@ -6,6 +6,8 @@ on:
     paths-ignore: ["**.md", "art/**"]
   pull_request:
   workflow_dispatch:
+    inputs:
+      site: { description: Where to install from, default: 'https://sqetch.ai' }
 permissions:
   contents: read
 defaults:
@@ -61,6 +63,7 @@ jobs:
     name: install on ${{ matrix.os }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 10
+    env: { SITE: '${{ inputs.site }}', SQETCH_BASE: '${{ inputs.site }}/get' }
     strategy:
       fail-fast: false
       matrix:
@@ -68,11 +71,11 @@ jobs:
     steps:
       - if: runner.os != 'Windows'
         run: |
-          curl -fsSL https://sqetch.ai/install.sh | sh
+          curl -fsSL "$SITE/install.sh" | sh
           ~/.local/bin/ere --version && ~/.local/bin/ere report /bin/bash | head -5
       - if: runner.os == 'Windows'
         shell: powershell
         run: |
-          irm https://sqetch.ai/install.ps1 | iex
+          irm "$env:SITE/install.ps1" | iex
           ere --version
           ere report C:\Windows\System32\cmd.exe | Select-Object -First 5

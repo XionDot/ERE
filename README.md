@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="https://sqetch.ai"><img src="https://sqetch.ai/readme/banner-1.svg?v=2" alt="Sqetch: everything, reverse engineered. Below the headline, every function of SQLite as one line, lighting up as it is checked." width="100%"></a>
+  <a href="https://sqetch.ai"><img src="https://sqetchai.pages.dev/readme/banner-1.svg?v=2" alt="Sqetch: everything, reverse engineered. Below the headline, every function of SQLite as one line, lighting up as it is checked." width="100%"></a>
 </p>
 
 <h3 align="center">Open a program, firmware, an app, a model or a website, and read how it works.</h3>
@@ -63,11 +63,11 @@ The ready-made programs are checked against their fingerprint before they are in
 
 Decompiled code usually asks for your trust. Sqetch compiles the C it wrote, runs it beside the original on random inputs, and says whether they did the same thing. The original only runs in a sandbox, never on your processor. Whatever could not be translated is listed at the top.
 
-<img src="https://sqetch.ai/readme/proof-1.svg" alt="sqlite3_strnicmp as machine code, as the C that Sqetch wrote in 3.5 ms, and the verdict: same result and same memory as the original on 200 random inputs" width="100%">
+<img src="https://sqetchai.pages.dev/readme/proof-1.svg" alt="sqlite3_strnicmp as machine code, as the C that Sqetch wrote in 3.5 ms, and the verdict: same result and same memory as the original on 200 random inputs" width="100%">
 
 <br>
 
-<img src="https://sqetch.ai/readme/results-1.svg" alt="All 2,772 functions of SQLite 3.45, one square each: 2,296 the same as the original, 467 could not be tried, 9 different on at least one input" width="100%">
+<img src="https://sqetchai.pages.dev/readme/results-1.svg" alt="All 2,772 functions of SQLite 3.45, one square each: 2,296 the same as the original, 467 could not be tried, 9 different on at least one input" width="100%">
 
 <br>
 
@@ -120,7 +120,7 @@ And it does not keep you waiting.
 
 ## The app
 
-<a href="art/app.webp"><img src="https://sqetch.ai/readme/app-1.webp" alt="The Sqetch app with git open: every function on a wall, and one of them shown as C that matched the original" width="100%"></a>
+<a href="art/app.webp"><img src="https://sqetchai.pages.dev/readme/app-1.webp" alt="The Sqetch app with git open: every function on a wall, and one of them shown as C that matched the original" width="100%"></a>
 
 `ere gui` puts every function of a file on one wall. Pick one and read it as C, machine code, flow or bytes. Take firmware apart, look inside a website, or compare two versions. The app runs on your computer and can only be reached from it.
 
@@ -154,7 +154,7 @@ Newer versions of opencode also need `--global` before the `--`. On Windows, the
 
 ## What it opens
 
-<img src="https://sqetch.ai/readme/opens-1.svg" alt="Programs for Linux, Windows and Mac. Firmware such as UEFI, U-Boot and ESP32. Python, Java and WebAssembly bytecode. File systems. Archives. Model weights in safetensors and GGUF. Websites." width="100%">
+<img src="https://sqetchai.pages.dev/readme/opens-1.svg" alt="Programs for Linux, Windows and Mac. Firmware such as UEFI, U-Boot and ESP32. Python, Java and WebAssembly bytecode. File systems. Archives. Model weights in safetensors and GGUF. Websites." width="100%">
 
 <details>
 <summary><b>The full list</b></summary>
