@@ -120,7 +120,7 @@ And it does not keep you waiting.
 
 ## The app
 
-<a href="site/app.webp"><img src="site/app.webp" alt="The Sqetch app with git open: every function on a wall, and one of them shown as C that matched the original" width="100%"></a>
+<a href="art/app.webp"><img src="art/app.webp" alt="The Sqetch app with git open: every function on a wall, and one of them shown as C that matched the original" width="100%"></a>
 
 `ere gui` puts every function of a file on one wall. Pick one and read it as C, machine code, flow or bytes. Take firmware apart, look inside a website, or compare two versions. The app runs on your computer and can only be reached from it.
 
