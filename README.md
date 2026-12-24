@@ -10,6 +10,7 @@
 
 <p align="center">
   <a href="#install">Install</a> &nbsp;&nbsp;|&nbsp;&nbsp;
+  <a href="#works-with-your-agent">Agents</a> &nbsp;&nbsp;|&nbsp;&nbsp;
   <a href="#the-app">The app</a> &nbsp;&nbsp;|&nbsp;&nbsp;
   <a href="#ask-it-anything">Commands</a> &nbsp;&nbsp;|&nbsp;&nbsp;
   <a href="#checked-not-guessed">Results</a> &nbsp;&nbsp;|&nbsp;&nbsp;
@@ -62,7 +63,29 @@ unzip sqetch.zip && cd sqetch && ./install.sh
 
 On Windows, run `powershell -ExecutionPolicy Bypass -File .\install.ps1` in the unzipped folder.
 
-Every installer connects Sqetch to Claude Code if you have it. The ready-made programs are checked against their fingerprint first.
+The ready-made programs are checked against their fingerprint before they are installed.
+
+</details>
+
+<br>
+
+## Works with your agent
+
+The installer connects Sqetch to **Claude Code**, **Codex**, **Gemini CLI** and **opencode**, whichever you have. Any other agent that speaks MCP can use it too: add a server with the command `ere mcp`.
+
+<details>
+<summary><b>Connect one by hand</b></summary>
+
+<br>
+
+| Agent | Command |
+| :--- | :--- |
+| Claude Code | `claude mcp add --scope user ere -- ~/.local/bin/ere mcp` |
+| Codex | `codex mcp add ere -- ~/.local/bin/ere mcp` |
+| Gemini CLI | `gemini mcp add --scope user ere ~/.local/bin/ere mcp` |
+| opencode | `opencode mcp add ere -- ~/.local/bin/ere mcp` |
+
+Newer versions of opencode also need `--global` before the `--`. On Windows, the program is `%LOCALAPPDATA%\Sqetch\ere.exe`.
 
 </details>
 
@@ -93,7 +116,7 @@ Every function of a file is one line on the wall. Pick one and read it as C, mac
 | Is this model made from that one? | `ere model-diff A B` |
 | How is this website built? | `ere site URL` |
 
-Or ask in Claude Code: *"Use ere on /usr/bin/git. What can it do, and what is still unknown?"*
+Or ask your coding agent: *"Use ere on /usr/bin/git. What can it do, and what is still unknown?"*
 
 <details>
 <summary><b>More it can do</b></summary>

@@ -9,6 +9,7 @@ ere rewrite <file> <function> "<signature>" --lang rust --model "<your command>"
 The command is yours, so ERE depends on no particular provider. Examples (each reads the prompt on stdin):
 
 - **Claude Code**: `--model "claude -p"`
+- **Codex**: `--model "codex exec --skip-git-repo-check -"`
 - **A local model via Ollama**: `--model "ollama run qwen2.5-coder"`
 - **Any OpenAI-compatible endpoint** (OpenAI, a local server, many others): a two-line wrapper
   ```sh

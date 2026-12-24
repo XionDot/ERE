@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Installs Sqetch (the program is called ere) for this user only, and connects it to Claude Code. No admin rights needed.
+# Installs Sqetch (the program is called ere) for this user only, and connects it to the coding agents you have. No admin rights needed.
 #   ./install.sh           use the ready-made program for this machine, or build it if there is none
 #   ./install.sh --build   build it from the source here (needs Rust 1.89 or newer), after you changed something
 # Safe to run again.
@@ -49,14 +49,20 @@ for s in ere ere-refine; do
 done
 echo "Installed the ere and ere-refine skills for Claude Code"
 
-if command -v claude >/dev/null; then
-  claude mcp remove --scope user ere >/dev/null 2>&1 || true
-  claude mcp add --scope user ere -- "$dest/ere" mcp >/dev/null
-  echo "Connected to Claude Code. Restart it to use Sqetch there."
-else
-  echo "Claude Code was not found. Once it is installed, run:"
-  echo "  claude mcp add --scope user ere -- $dest/ere mcp"
+# Each coding agent keeps its own list of tools, so each is told through its own command. They get empty input, because this script may itself be arriving on it.
+on=""
+tell() { who="$1"; shift; if "$@" </dev/null >/dev/null 2>&1; then on="${on:+$on, }$who"; else echo "$who is here but could not be connected. Add this to it by hand: $dest/ere mcp"; fi; }
+# Newer versions of opencode need --global to reach every project, older ones do not know it.
+add_opencode() { opencode mcp add ere --global -- "$dest/ere" mcp || opencode mcp add ere -- "$dest/ere" mcp; }
+if command -v claude >/dev/null 2>&1; then
+  claude mcp remove --scope user ere </dev/null >/dev/null 2>&1 || true
+  tell "Claude Code" claude mcp add --scope user ere -- "$dest/ere" mcp
 fi
+if command -v codex >/dev/null 2>&1; then tell "Codex" codex mcp add ere -- "$dest/ere" mcp; fi
+if command -v gemini >/dev/null 2>&1; then tell "Gemini CLI" gemini mcp add --scope user ere "$dest/ere" mcp; fi
+if command -v opencode >/dev/null 2>&1; then tell "opencode" add_opencode; fi
+if [ -n "$on" ]; then echo "Connected to $on. Restart your agent to use Sqetch there."; fi
+echo "Any other agent that speaks MCP can use it too. Its command is: $dest/ere mcp"
 case ":$PATH:" in
   *":$dest:"*) echo "Start with: ere gui" ;;
   *) echo "Start with: $dest/ere gui"

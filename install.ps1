@@ -1,4 +1,4 @@
-# Installs Sqetch (the program is called ere) for this user only, and connects it to Claude Code. No admin rights needed.
+# Installs Sqetch (the program is called ere) for this user only, and connects it to the coding agents you have. No admin rights needed.
 #   .\install.ps1          use the ready-made program
 #   .\install.ps1 -Build   build it from the source here (needs Rust 1.89 or newer), after you changed something
 # If Windows says scripts are not allowed, start it like this:
@@ -33,12 +33,20 @@ foreach ($s in 'ere', 'ere-refine') {
   [IO.File]::WriteAllText((Join-Path $to 'SKILL.md'), $text)
 }
 Write-Host 'Installed the ere and ere-refine skills for Claude Code'
-if (Get-Command claude -ErrorAction SilentlyContinue) {
-  try { claude mcp remove --scope user ere 2>$null | Out-Null } catch {}
-  claude mcp add --scope user ere -- $exe mcp | Out-Null
-  Write-Host 'Connected to Claude Code. Restart it to use Sqetch there.'
-} else {
-  Write-Host 'Claude Code was not found. Once it is installed, run:'
-  Write-Host "  claude mcp add --scope user ere -- `"$exe`" mcp"
+# Each coding agent keeps its own list of tools, so each is told through its own command.
+function Tell($tool, $how) {
+  if (-not (Get-Command $tool -ErrorAction SilentlyContinue)) { return $false }
+  $ErrorActionPreference = 'Continue' # Some of them write notes to the error stream when all is well.
+  $null | & $tool @how 2>&1 | Out-Null
+  return ($LASTEXITCODE -eq 0)
 }
+$on = @()
+Tell claude @('mcp', 'remove', '--scope', 'user', 'ere') | Out-Null
+if (Tell claude @('mcp', 'add', '--scope', 'user', 'ere', '--', $exe, 'mcp')) { $on += 'Claude Code' }
+if (Tell codex @('mcp', 'add', 'ere', '--', $exe, 'mcp')) { $on += 'Codex' }
+if (Tell gemini @('mcp', 'add', '--scope', 'user', 'ere', $exe, 'mcp')) { $on += 'Gemini CLI' }
+# Newer versions of opencode need --global to reach every project, older ones do not know it.
+if ((Tell opencode @('mcp', 'add', 'ere', '--global', '--', $exe, 'mcp')) -or (Tell opencode @('mcp', 'add', 'ere', '--', $exe, 'mcp'))) { $on += 'opencode' }
+if ($on) { Write-Host "Connected to $($on -join ', '). Restart your agent to use Sqetch there." }
+Write-Host "Any other agent that speaks MCP can use it too. Its command is: `"$exe`" mcp"
 Write-Host 'Start with: ere gui'
