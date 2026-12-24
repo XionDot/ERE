@@ -1,0 +1,378 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sqetch</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='%23000' d='M0 0h16v16H0z'/%3E%3Cpath fill='%23fff' d='M3 2h2v12H3zM7 6h2v8H7zM11 9h2v5h-2z'/%3E%3C/svg%3E">
+<style>
+@font-face{font-family:Archivo;src:url(/archivo.woff2) format("woff2");font-weight:100 900;font-stretch:62% 125%}
+@font-face{font-family:Commit;src:url(/mono.woff2) format("woff2");font-weight:400}
+@font-face{font-family:Commit;src:url(/mono-bold.woff2) format("woff2");font-weight:700}
+:root{--void:#000;--rule:#fff;--strip:#2b343f;--low:#12171d;--line:#39444f;--ink:#dfe6ee;--dim:#93a1b0;--mid:#5f6d7c;--a:252px;--b:43%;--h:46%;--mono:Commit,ui-monospace,Menlo,Consolas,monospace;--sans:Archivo,system-ui,sans-serif}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%}
+body{background:var(--void);color:var(--ink);font:500 12px/1.4 var(--sans);display:grid;grid-template:auto minmax(0,1fr) auto/minmax(0,1fr);overflow:hidden}
+button,input,select{font:inherit;color:inherit;border-radius:0}
+button{background:none;border:0;cursor:pointer;text-align:left;padding:0}
+:focus-visible{outline:2px solid #fff;outline-offset:-2px}
+input,select{background:#000;border:1px solid var(--line);height:26px;padding:0 8px;font:400 12px var(--mono);width:100%}
+input::placeholder{color:var(--mid)}
+input:focus{border-color:#fff;outline:0}
+.go{background:var(--strip);color:#fff;font-weight:650;padding:0 12px;height:26px;white-space:nowrap;text-align:center}
+.go:hover,.go.on{background:#fff;color:#000}
+.key{position:relative;flex:1}.key kbd{position:absolute;right:6px;top:5px}kbd{font:400 10px/14px var(--mono);border:1px solid var(--line);color:var(--dim);padding:0 4px;height:16px;display:inline-block}.go kbd{margin-left:8px;border-color:var(--mid);background:none}.go:hover kbd{color:#000}input:focus+kbd,input:not(:placeholder-shown)+kbd{display:none}
+.go:disabled{color:var(--mid);background:var(--low);cursor:default}
+#top{display:flex;align-items:stretch;background:var(--strip);height:34px;border-bottom:5px solid var(--rule);height:39px;box-shadow:0 0 18px rgba(255,255,255,.38);position:relative;z-index:5}
+#mark{font:800 16px/34px var(--sans);font-stretch:108%;letter-spacing:-.02em;padding:0 16px;color:#fff}
+#tabs{display:flex;min-width:0;flex:1;overflow:hidden}
+#tabs>div{display:flex;align-items:center;max-width:230px;min-width:60px;color:var(--dim)}
+#tabs>div>button:first-child{padding:0 4px 0 14px;height:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#tabs>div>button+button{padding:0 9px;height:100%;color:var(--mid)}
+#tabs>div:hover{color:#fff}
+#tabs>div.on{background:#fff;color:#000;font-weight:650}
+#tabs>div>button+button:hover{color:inherit}
+#nav{display:flex}
+#nav button{padding:0 12px;color:var(--ink)}
+#nav button:hover{background:#fff;color:#000}
+#cmdbox{flex:0 0 280px;align-self:center;margin:0 10px 0 6px}
+#cmd{background:var(--low);border-color:transparent}
+#foot{display:flex;gap:18px;background:var(--strip);height:24px;align-items:center;padding:0 14px;font:400 11px var(--mono);color:var(--dim);white-space:nowrap;overflow:hidden}
+#foot b{color:#fff;font-weight:400;overflow:hidden;text-overflow:ellipsis}
+#foot i{margin-left:auto;font-style:normal}
+#stage{min-height:0;position:relative}
+.view{position:absolute;inset:0;display:none}
+.view.on{display:grid}
+/* the wall: cells between bright rules, which can be dragged */
+.wall{grid-template:minmax(0,var(--h)) 5px minmax(0,1fr) 5px 128px/minmax(0,var(--a)) 5px minmax(0,1fr) 5px minmax(0,var(--b))}
+.r{background:var(--rule);box-shadow:0 0 16px rgba(255,255,255,.42);z-index:3;touch-action:none}
+.r.v{cursor:col-resize}.r.h{cursor:row-resize}
+.cell{min:0;min-width:0;min-height:0;overflow:hidden;display:flex;flex-direction:column;background:#000;position:relative}
+.head{display:flex;align-items:center;gap:12px;background:var(--strip);padding:6px 12px 7px;flex:none}
+.head small{font:500 9.5px/1.25 var(--sans);color:var(--dim);white-space:nowrap}
+.head small b{display:block;color:var(--ink);font-weight:650}
+.head h2{font:750 16px/1.1 var(--sans);letter-spacing:-.012em;color:#fff;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.head h2.raw{text-transform:none}
+.head .end{margin-left:auto;font:400 11px var(--mono);color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:right}
+.sub{display:flex;gap:10px;background:var(--low);color:var(--dim);font-size:10.5px;padding:0 12px;height:20px;align-items:center;flex:none;white-space:nowrap}
+.sub button:hover{color:#fff}.sub .go:hover,.sub .go.on{color:#000}
+.scroll{overflow:auto;flex:1;min-height:0;scrollbar-width:thin;scrollbar-color:var(--line) #000}
+.pad{padding:10px 12px}
+.flip{background:#fff;color:#000}
+.mono{font:400 11.5px/17px var(--mono)}
+canvas{display:block;width:100%;height:100%;outline-offset:-3px}
+#wallbox,#tracebox{flex:1;min-height:0;position:relative}
+/* bars */
+#bars{display:grid;grid-template-columns:repeat(4,1fr);height:100%;min-height:150px;padding:12px 12px 0;gap:0}
+#bars button{display:grid;grid-template-rows:1fr auto;gap:6px;min-width:0;position:relative}
+#bars span{position:relative;border-left:1px dotted var(--line)}
+#bars span u{position:absolute;bottom:0;left:9px;right:9px;min-height:1px}
+#bars em{font:400 10px/1.3 var(--mono);color:var(--dim);font-style:normal;padding:2px 0 3px 4px;overflow:hidden}
+#bars em b{display:block;color:#fff;font:650 10.5px var(--sans);letter-spacing:-.01em}
+#bars button:hover em,#bars button.on em{background:#fff}
+#bars button:hover em,#bars button:hover em b,#bars button.on em,#bars button.on em b{color:#000}
+.li{display:flex;width:100%;align-items:baseline;gap:8px;padding:2px 12px;color:var(--ink);font-size:11.5px;min-width:0}
+button.li:hover{background:var(--strip)}
+.li>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.li>i{font:400 11px var(--mono);color:var(--dim);margin-left:auto;font-style:normal;flex:none}
+.li>s{flex:0 1 70px;height:2px;background:var(--strip);text-decoration:none;align-self:center;margin-left:auto;position:relative}
+.li>s:after{content:"";position:absolute;left:0;top:0;bottom:0;width:var(--w);background:#fff}
+.li>s+i{margin-left:0;min-width:28px;text-align:right}
+h3{font:650 11px var(--sans);color:var(--dim);padding:10px 12px 3px}
+/* function list */
+#list{position:relative}
+#list .row{position:absolute;left:0;right:0;height:17px;display:grid;grid-template-columns:78px 52px 48px minmax(0,1fr);gap:8px;padding:0 12px;font:400 11.5px/17px var(--mono);color:var(--dim);cursor:pointer;white-space:nowrap;width:100%;text-align:left}
+#list .row>*{overflow:hidden;text-overflow:ellipsis}
+#list .row :nth-child(2),#list .row :nth-child(3){text-align:right}
+#list .row.named :last-child{color:#fff}#list .row.located :last-child{color:#b6c3d1}#list .row.described :last-child{color:#8b99a8}#list .row.unknown :last-child{color:var(--mid)}
+#list .row:hover{background:var(--strip)}
+#list .row.on,#list .row.on *{background:#fff;color:#000!important}
+.cols{display:grid;grid-template-columns:78px 52px 48px minmax(0,1fr);gap:8px}
+.cols button:nth-child(2),.cols button:nth-child(3){text-align:right}
+.cols button.on{color:#fff}
+/* tabs hang from the rule */
+.hang{display:flex;flex:none;background:#000;padding:0 0 0 12px;gap:0;border-bottom:1px solid var(--line)}
+.hang button{padding:5px 12px 6px;color:var(--dim);font-weight:650}
+.hang button:hover{color:#fff}
+.hang button.on{background:#fff;color:#000}
+.hang .end{margin-left:auto;display:flex}
+pre{font:400 12px/18px var(--mono);white-space:pre;tab-size:4;padding:10px 12px 40px;min-width:max-content}
+pre .k{color:#9fb0c2}pre .c{color:var(--mid)}pre .s{color:#fff;background:#1c232b}pre .f{color:#fff;font-weight:700}
+pre button{font:inherit;color:#fff;border-bottom:1px solid var(--mid)}
+pre button:hover{background:#fff;color:#000}
+pre summary{color:var(--dim);cursor:pointer;list-style:none}pre summary:hover{color:#fff}pre details{border-left:1px solid var(--line);padding-left:10px;margin-bottom:10px}
+pre .n{display:inline-block;background:#fff;color:#000;padding:0 6px;margin-left:-6px}
+.asm{display:grid;grid-template-columns:auto auto 1fr;font:400 12px/17px var(--mono);padding:8px 0 40px;min-width:max-content}
+.asm>div{display:contents}
+.asm>div>*{padding:0 8px;white-space:pre}
+.asm>div>:first-child{padding-left:12px;color:var(--mid)}
+.asm>div>:nth-child(3){color:var(--dim);padding-right:16px}
+.asm .t{background:var(--strip);color:#fff}
+.asm>div:hover>*{background:var(--strip)}
+.asm button{color:#fff;border-bottom:1px solid var(--mid);font:inherit}
+.asm button:hover{background:#fff;color:#000}
+.hex{display:grid;grid-template-columns:auto auto 1fr;font:400 11.5px/16px var(--mono);padding:8px 12px 40px;column-gap:16px;min-width:max-content}
+.hex>:nth-child(3n+1){color:var(--mid)}.hex>:nth-child(3n){color:var(--dim)}
+.hex>*{white-space:pre}.hex mark{background:#fff;color:#000}
+.verdict{padding:9px 12px;flex:none;display:flex;gap:14px;align-items:baseline;border-bottom:1px solid var(--line);white-space:pre-wrap}
+.verdict b{font:750 14px var(--sans);letter-spacing:-.01em}
+.verdict.no{background:repeating-linear-gradient(135deg,#000 0 6px,#2b343f 6px 8px)}
+.verdict.no b{background:#000;padding:0 6px}
+.form{display:grid;grid-template-columns:110px minmax(0,1fr);gap:8px 10px;padding:12px;align-items:center;flex:none}
+.form label{color:var(--dim)}
+.form .acts{grid-column:2;display:flex;gap:6px;flex-wrap:wrap}
+.hint{color:var(--dim);max-width:62ch;line-height:1.5}
+.empty{margin:auto;padding:24px;max-width:46ch;color:var(--dim);line-height:1.55;font-size:13px}
+.empty b{color:#fff}
+/* first screen */
+#v-start{grid-template:minmax(0,1fr) 5px minmax(0,34%)/minmax(0,1fr) 5px minmax(0,38%)}
+#v-start .big{font:780 clamp(30px,5.2vw,74px)/.94 var(--sans);font-stretch:104%;letter-spacing:-.035em;color:#fff;padding:22px 18px 18px;text-transform:uppercase}
+.files{font:400 12px/20px var(--mono)}
+.files button{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:14px;width:100%;padding:0 18px}
+.files button span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.files button i{color:var(--mid);font-style:normal}
+.files button.d span{color:#fff;font-weight:700}
+.files button:hover{background:#fff;color:#000}.files button:hover *{color:#000!important}
+.line{display:flex;gap:6px;padding:0 18px 12px;flex:none}
+/* parts, site, text */
+.two{grid-template:minmax(0,1fr)/minmax(0,58%) 5px minmax(0,1fr)}
+.tree{font:400 12px/19px var(--mono);padding:6px 0 30px;min-width:max-content}
+.tree button{display:grid;grid-template-columns:98px max-content max-content 1fr;gap:14px;padding:0 14px 0 12px;width:100%;white-space:pre}
+.tree button :first-child{color:var(--mid)}.tree button :nth-child(2){color:#fff}.tree button :nth-child(3){color:var(--dim)}.tree button :last-child{color:var(--dim);font-family:var(--sans)}
+.tree button.quiet *{color:var(--mid)}
+.tree button:hover{background:var(--strip)}.tree button.on,.tree button.on *{background:#fff;color:#000}
+.one{grid-template:minmax(0,1fr)/minmax(0,1fr)}
+.sitew{grid-template:auto 5px minmax(0,1fr) 5px minmax(0,38%)/minmax(0,1.25fr) 5px minmax(0,1fr) 5px minmax(0,1fr)}
+.sw{display:grid;grid-template-columns:repeat(auto-fill,minmax(86px,1fr));gap:1px}
+.sw button{height:44px;padding:5px 7px;font:400 10.5px var(--mono);display:flex;align-items:flex-end}
+table{border-collapse:collapse;width:100%;font-size:11.5px}
+td{padding:2px 12px;vertical-align:baseline;border:0}
+td:first-child{color:#fff;font-weight:650;white-space:nowrap}
+td:last-child{color:var(--dim)}
+tr:hover td{background:var(--strip)}
+.flow{position:relative;margin:0 auto}
+.flow button{position:absolute;background:#000;border:1px solid var(--mid);font:400 10px/13px var(--mono);overflow:hidden;color:var(--ink)}
+.flow button>*{display:block;padding:0 7px;white-space:pre;overflow:hidden;text-overflow:ellipsis}
+.flow button b{background:var(--strip);color:#fff;font:400 10px/15px var(--mono);margin-bottom:2px}.flow button i{color:var(--mid);font-style:normal}
+.flow button:hover{border-color:#fff}.flow button:hover b{background:#fff;color:#000}
+.head .pickm{display:flex;gap:12px}.head .pickm button{color:var(--mid);font:750 16px/1.1 var(--sans);letter-spacing:-.012em;text-transform:uppercase}.head .pickm button.on{color:#fff}.head .pickm button:hover{color:#fff}
+dialog{background:#000;color:var(--ink);border:5px solid #fff;padding:0;width:min(680px,92vw);box-shadow:0 0 50px rgba(255,255,255,.35)}
+dialog::backdrop{background:rgba(0,0,0,.72)}
+#drop{position:fixed;inset:0;background:rgba(0,0,0,.86);display:none;place-items:center;font:780 clamp(28px,6vw,80px)/1 var(--sans);letter-spacing:-.03em;color:#fff;border:12px solid #fff;z-index:20;text-transform:uppercase}
+#drop.on{display:grid}
+@media (max-width:980px){body{overflow:auto}#cmdbox{display:none}.wall{grid-template:none;grid-auto-rows:auto;display:none}.wall.on{display:block;overflow:auto}.wall .cell{height:60vh;border-bottom:5px solid #fff}.wall .r{display:none}#v-start,.two,.sitew{grid-template:none}#v-start.on,.two.on,.sitew.on{display:block;overflow:auto}#v-start .r,.two .r,.sitew .r{display:none}.cell{border-bottom:5px solid #fff}}
+@media (prefers-reduced-motion:no-preference){.busy #mark{animation:b 1s steps(2) infinite}@keyframes b{50%{opacity:.35}}}
+</style>
+</head>
+<body>
+<header id="top"><button id="mark" title="First screen">Sqetch</button><div id="tabs" role="tablist"></div>
+<nav id="nav"><button data-go="open">Open</button><button data-go="compare">Compare</button><button data-go="publish">Publish</button><button data-go="stats">Speed</button></nav>
+<div class="key" id="cmdbox"><input id="cmd" placeholder="Any command, such as find token" aria-label="Run a command" spellcheck="false" autocomplete="off"><kbd>/</kbd></div></header>
+<main id="stage"></main>
+<footer id="foot"><b id="did">Files are only read. Nothing you open is run.</b><i id="took"></i></footer>
+<div id="drop">Drop to open</div>
+<script>
+'use strict';
+const $=(s,e=document)=>e.querySelector(s),$$=(s,e=document)=>[...e.querySelectorAll(s)];
+const h=(t,p,...k)=>{const e=document.createElement(t);for(const a in p||{}){const v=p[a];if(v==null||v===false)continue;if(a.startsWith('on'))e.addEventListener(a.slice(2),v);else if(a==='cls')e.className=v;else if(a==='text')e.textContent=v;else if(a==='css')e.style.cssText=v;else e.setAttribute(a,v===true?'':v)}for(const x of k.flat(9))if(x!=null&&x!==false)e.append(x);return e};
+const keep=(k,v)=>{try{if(v===undefined)return JSON.parse(localStorage.getItem('sq-'+k));localStorage.setItem('sq-'+k,JSON.stringify(v))}catch(e){return null}};
+const size=n=>n<1e4?n+' bytes':n<1e7?Math.round(n/1024)+' KB':n<1e10?(n/1048576).toFixed(1)+' MB':(n/1073741824).toFixed(1)+' GB';
+const cap=s=>/^[a-z]{2,}\b/.test(s)&&!/^(x86|amd|arm)/.test(s)?s[0].toUpperCase()+s.slice(1):s;
+const base=p=>p.replace(/::[^/\\]*$/,'').split(/[\\/]/).pop();
+const num=n=>n.toLocaleString('en');
+// ---- talking to the engine
+const frag=new URLSearchParams(location.hash.slice(1));let KEY=frag.get('k');
+try{if(KEY)sessionStorage.setItem('k',KEY);else KEY=sessionStorage.getItem('k')}catch(e){}
+history.replaceState(null,'','/');
+let busy=0;
+async function ask(path,body,raw){
+  document.body.classList.toggle('busy',++busy>0);
+  try{const r=await fetch(path,{method:'POST',headers:{'X-Sqetch':KEY||''},body:raw||JSON.stringify(body||{})});
+    if(!r.ok)throw Error(await r.text());const j=await r.json();if(!j.ok)throw Error(j.out);return j}
+  catch(e){throw /fetch|network/i.test(e.message)?Error('Sqetch has stopped. Start it again with: ere gui'):e}
+  finally{document.body.classList.toggle('busy',--busy>0)}
+}
+const quote=a=>/^[\w./:=+@%,-]+$/.test(a)?a:"'"+a.replace(/'/g,"'\\''")+"'";
+async function run(cmd,args,opt={}){
+  const f=[];for(const k of ['json','deep','check'])if(opt[k])f.push('--'+k);for(const k of ['limit','lang','rounds','raw','seed','model','out'])if(opt[k])f.push('--'+k,quote(String(opt[k])));if(opt.run)f.push('--',opt.run);
+  const line=['ere',cmd,...args.map(quote),...f].join(' ');$('#did').textContent=line;$('#took').textContent='';
+  try{const j=await ask('/run',{cmd,args,opt});$('#took').textContent=j.ms.toFixed(j.ms<100?1:0)+' ms';return j.out}
+  catch(e){$('#took').textContent='stopped';throw e}
+}
+setInterval(()=>ask('/alive').catch(()=>{}),30000);
+const say=(e,m)=>e.replaceChildren(h('div',{cls:'empty'},h('b',{text:'That did not work. '}),m.message||m));
+// ---- tabs
+const stage=$('#stage');let tabs=[],cur=null;
+function show(t){cur=t;$$('.view',stage).forEach(v=>v.classList.toggle('on',t?v===t.el:v.id==='v-start'));paint();document.title=t?t.title+' in Sqetch':'Sqetch';if(t&&t.shown)t.shown();if(!t)recent()}
+function paint(){$('#tabs').replaceChildren(...tabs.map(t=>h('div',{cls:t===cur?'on':''},h('button',{role:'tab','aria-selected':String(t===cur),title:t.path||t.title,text:t.title,onclick:()=>show(t)}),h('button',{title:'Close',text:'×',onclick:()=>{tabs=tabs.filter(x=>x!==t);t.el.remove();if(cur===t)show(tabs[tabs.length-1]||null);else paint()}}))))}
+function add(t){tabs.push(t);stage.append(t.el);show(t);return t}
+const cell=(css,...k)=>h('section',{cls:'cell',css},...k);
+const head=(a,b,title,end,raw)=>h('div',{cls:'head'},h('small',{},h('b',{text:a}),b),h('h2',{text:title,cls:raw?'raw':'',title}),end===undefined?null:h('div',{cls:'end'},end));
+function rule(kind,css,move){const r=h('div',{cls:'r '+kind,css});r.addEventListener('pointerdown',e=>{r.setPointerCapture(e.pointerId);const b=r.parentElement.getBoundingClientRect();const m=x=>{move((x.clientX-b.left)/b.width,(x.clientY-b.top)/b.height,b);window.dispatchEvent(new Event('resize'))};r.addEventListener('pointermove',m);r.addEventListener('pointerup',()=>{r.removeEventListener('pointermove',m);const s=document.documentElement.style;keep('wall',[s.getPropertyValue('--a'),s.getPropertyValue('--b'),s.getPropertyValue('--h')])},{once:true})});return r}
+const setv=(k,v)=>document.documentElement.style.setProperty(k,v);
+(keep('wall')||[]).forEach((v,i)=>v&&setv(['--a','--b','--h'][i],v));
+// ---- opening
+async function open(p){
+  p=p.trim();if(!p)return;if(/^https?:\/\//.test(p))return site(p);
+  const had=tabs.find(t=>t.path===p);if(had)return show(had);
+  let w;try{w=await run('identify',[p],{json:true})}catch(e){alertBox('Could not open '+p,e.message);return}
+  const r=(keep('recent')||[]).filter(x=>x[0]!==p);r.unshift([p,w.kind,w.size]);keep('recent',r.slice(0,12));
+  if(/weights/.test(w.kind))return text(base(p),p,'What the weights hold',()=>run('model',[p]));
+  if(!w.parts.length&&/ELF|UEFI|Windows|Mac program|\.NET|class|pyc|Python|WebAssembly|wasm|driver|library|microcontroller/i.test(w.kind)&&!/static library/.test(w.kind))return program(p,w);
+  return parts(p,w)}
+function alertBox(t,m){const d=h('dialog',{},h('div',{cls:'head'},h('h2',{text:t,cls:'raw'})),h('div',{cls:'pad hint',text:m}),h('div',{cls:'pad'},h('button',{cls:'go',text:'Close',onclick:()=>d.close()})));document.body.append(d);d.addEventListener('close',()=>d.remove());d.showModal()}
+// ---- first screen
+const start=h('div',{cls:'view',id:'v-start'});stage.append(start);
+const dirIn=h('input',{placeholder:'A file, a folder or a web address',spellcheck:'false','aria-label':'File, folder or web address',onkeydown:e=>{if(e.key==='Enter')goto(dirIn.value)}}),dirBox=h('div',{cls:'scroll files'}),recBox=h('div',{cls:'scroll'}),siteIn=h('input',{placeholder:'example.com',spellcheck:'false','aria-label':'Web address',onkeydown:e=>{if(e.key==='Enter')site(siteIn.value)}});
+start.append(cell('grid-area:1/1/4/2',h('div',{cls:'big',text:'Everything, reverse engineered.'}),h('div',{cls:'line'},dirIn,h('button',{cls:'go',text:'Open',onclick:()=>goto(dirIn.value)})),dirBox),h('div',{cls:'r v',css:'grid-area:1/2/4/3;cursor:default'}),
+ cell('grid-area:1/3',head('Kept on','this computer','Opened before'),recBox),h('div',{cls:'r h',css:'grid-area:2/3;cursor:default'}),
+ cell('grid-area:3/3',head('Read only','one page','Look into a website'),h('div',{cls:'line',css:'padding:14px 18px 10px'},siteIn,h('button',{cls:'go',text:'Inspect',onclick:()=>site(siteIn.value)})),h('p',{cls:'hint',css:'padding:0 18px',text:'Shows what a site is built with, the companies it talks to, its colours, fonts and files, and how it is protected.'})));
+async function list(p){try{const d=(await ask('/dir',{path:p})).out;dirIn.value=d.path;const j=n=>d.path.endsWith(d.sep)?d.path+n:d.path+d.sep+n;dirBox.replaceChildren(d.up?h('button',{cls:'d',onclick:()=>list(d.up)},h('span',{text:'Up one folder'}),h('i')):'',...d.list.filter(x=>!x[1].startsWith('.')).map(x=>h('button',{cls:x[0]?'d':'',onclick:()=>x[0]?list(j(x[1])):open(j(x[1]))},h('span',{text:x[1]}),h('i',{text:x[0]?'folder':size(x[2])}))));dirBox.scrollTop=0;return true}catch(e){return e}}
+async function goto(p){p=p.trim();if(!p)return;if(/^https?:\/\//.test(p))return site(p);if(!p.includes('::')){const r=await listable(p);if(r)return}open(p)}
+async function listable(p){try{const d=(await ask('/dir',{path:p})).out;if(d.path===p.replace(/[\\/]+$/,'')||p==='~'||p==='/'||/[\\/]$/.test(p)){await list(p);return true}}catch(e){}return false}
+function recent(){const r=keep('recent')||[];recBox.replaceChildren(...(r.length?r.map(x=>h('button',{cls:'li',css:'padding:4px 12px',title:x[0],onclick:()=>open(x[0])},h('span',{},h('b',{css:'color:#fff',text:base(x[0])}),'  '+x[1]),h('i',{text:size(x[2])}))):[h('div',{cls:'empty',css:'margin:0;padding:14px 12px',text:'Drop any file on this window: a program, firmware, an app, model weights, an archive.'})]))}
+// ---- a program
+const LV=['named','located','described','unknown'],TONE={named:'#ffffff',located:'#a9b8c8',described:'#64727f',unknown:'#2d3742'},WHAT={named:'its name is known',located:'its source file is known',described:'telling text or library calls',unknown:'nothing found yet'};
+function program(path,w,raw){
+  const el=h('div',{cls:'view wall'}),T={path:path+(raw?' as '+raw:''),title:base(path),el};
+  const wallC=h('canvas',{tabindex:'0','aria-label':'Every function, one line each'}),traceC=h('canvas',{'aria-label':'How evenly each stretch of the file uses its bytes'}),bars=h('div',{id:'bars'}),known=h('div',{cls:'scroll'}),rows=h('div',{cls:'scroll',id:'list'}),filt=h('input',{placeholder:'Name, text or address','aria-label':'Filter functions',spellcheck:'false'}),fn=h('section',{cls:'cell',css:'grid-area:1/5/4/6'}),wallEnd=h('span'),listEnd=h('span'),traceEnd=h('span');
+  const cols=h('div',{cls:'cols',css:'width:100%'},...[['address','Address'],['size','Size'],['callers','Callers'],['name','What it is']].map(([k,t])=>h('button',{text:t,'data-k':k,onclick:()=>{S.down=S.by===k?!S.down:k==='size'||k==='callers';S.by=k;order()}})));
+  const modeF=h('button',{cls:'on',text:'Functions',onclick:()=>mode(false)}),modeT=h('button',{text:'Text',title:'Text inside the file, and the functions that use it',onclick:()=>mode(true)}),subF=h('div',{cls:'sub'},cols,listEnd),texts=h('div',{cls:'scroll',css:'display:none'});let inText=false,wait=0;
+  function mode(t){inText=t;modeF.classList.toggle('on',!t);modeT.classList.toggle('on',t);subF.style.display=rows.style.display=t?'none':'';texts.style.display=t?'':'none';filt.placeholder=t?'Text to look for':'Name, text or address';if(t){filt.focus();search()}else order()}
+  async function search(){const q=filt.value;if(!q){texts.replaceChildren(h('div',{cls:'empty',text:'Type a word to find it in the text inside this file, with the functions that use it.'}));return}const my=++wait;try{const t=await run('find',[path,q],{json:true,limit:400,...opt});if(my!==wait)return;const l=(typeof t==='string'?t.split('\n').filter(Boolean).map(x=>JSON.parse(x)):[t]);l.sort((a,b)=>(b.refs.length>0)-(a.refs.length>0));texts.replaceChildren(...(l.length?l.flatMap(x=>{const fs=[...new Set(x.refs.map(r=>r.function))].map(a=>S.at.get(parseInt(a,16))).filter(Boolean);return[h('div',{cls:'li mono',css:'padding-top:5px'},h('span',{css:'color:var(--mid);flex:none',text:x.address}),h('span',{css:'color:#fff',text:x.text.replace(/\s+/g,' ').slice(0,300)})),...fs.slice(0,12).map(f=>h('button',{cls:'li mono',css:'padding-left:34px',onclick:()=>pick(f)},h('span',{css:'color:var(--dim);flex:none',text:f.address}),h('span',{text:label(f)})))]}):[h('div',{cls:'empty',text:'No text in this file contains that.'})]))}catch(e){if(my===wait)say(texts,e)}}
+  const wh=head(w.info[0]||'','every line is one','Function wall',wallEnd),kh=head(size(w.size),w.kind.replace(/ or library/,''),'Known'),th=head('0 to 8','bits per byte','Along the file',traceEnd);
+  el.append(cell('grid-area:1/1/4/2',kh,h('div',{css:'flex:0 0 34%;min-height:170px'},bars),known),rule('v','grid-area:1/2/4/3',(x,y,b)=>setv('--a',Math.max(150,Math.min(b.width*.4,x*b.width))+'px')),
+   cell('grid-area:1/3',wh,h('div',{id:'wallbox'},wallC)),rule('h','grid-area:2/3',(x,y)=>setv('--h',Math.max(12,Math.min(80,y*100))+'%')),
+   cell('grid-area:3/3',h('div',{cls:'head'},h('small',{},h('b',{text:'Click to open'}),'click a title to sort'),h('div',{cls:'pickm'},modeF,modeT),h('div',{cls:'key',css:'max-width:260px;margin-left:auto'},filt,h('kbd',{text:'f'}))),subF,rows,texts),
+   rule('v','grid-area:1/4/4/5',(x,y,b)=>setv('--b',Math.max(18,Math.min(70,100-x*100))+'%')),fn,h('div',{cls:'r h',css:'grid-area:4/1/5/6;cursor:default'}),cell('grid-area:5/1/6/6',th,h('div',{id:'tracebox'},traceC)));
+  const S={F:[],V:[],by:'address',down:false,lv:null,src:null,sel:null,at:new Map(),nm:new Map(),J:null,shape:null,tab:'c'};T.S=S;
+  const opt=raw?{raw}:{};
+  add(T);fn.append(h('div',{cls:'empty'},'Pick a function on the wall or in the list. Every line on the wall is one function: the brighter, the more is known about it.'));
+  T.shown=()=>{draw();trace();rowsDraw()};
+  async function load(first){try{const J=await run('functions',[path],{json:true,...opt});S.J=J;S.F=J.functions.map((f,i)=>({...f,i,a:parseInt(f.address,16)}));S.at=new Map(S.F.map(f=>[f.a,f]));S.nm=new Map();S.F.forEach(f=>{if(f.name){S.nm.set(f.name,f);S.nm.set(f.name.replace(/\W/g,'_'),f);const s=f.name.split('(')[0];S.nm.has(s)||S.nm.set(s,f)}});wh.firstChild.replaceChildren(h('b',{text:J.arch||w.kind}),num(S.F.length)+' functions');side();order();if(first){begin();ask('/shape',{file:path}).then(j=>{S.shape=j.out;trace()}).catch(()=>{});}else if(S.sel){S.sel=S.at.get(S.sel.a)}}catch(e){say(fn,e)}}
+  // Before anything is picked: where a person would start.
+  function begin(){const F=S.F.filter(f=>!f.piece),e=S.at.get(parseInt(S.J.entry||'0',16))||F.find(f=>f.name==='main'),un=F.filter(f=>f.level==='unknown'||f.level==='described'&&!f.name).sort((a,b)=>b.callers-a.callers||b.size-a.size).slice(0,16),big=[...F].sort((a,b)=>b.size-a.size).slice(0,12);
+    fn.replaceChildren(head(num(F.length),'functions','Where to start'),h('div',{cls:'scroll'},h('p',{cls:'hint',css:'padding:10px 12px 0',text:'Every line on the wall is one function. The brighter it is, the more is known about it.'}),...(e?[h('h3',{text:'The program starts here'}),link(e)]:[]),...(un.length?[h('h3',{text:'Not named yet, and called the most'}),...un.map(link)]:[]),h('h3',{text:'The largest'}),...big.map(link)))}
+  function side(){const n=S.F.filter(f=>!f.piece).length||1,c={};LV.forEach(l=>c[l]=0);S.F.forEach(f=>f.piece||c[f.level]++);
+    bars.replaceChildren(...LV.map(l=>h('button',{title:WHAT[l],cls:S.lv===l?'on':'',onclick:()=>{S.lv=S.lv===l?null:l;side();order()}},h('span',{},h('u',{css:`height:${100*c[l]/n}%;background:${TONE[l]}`})),h('em',{},h('b',{text:l[0].toUpperCase()+l.slice(1)}),num(c[l]),h('br'),(100*c[l]/n).toFixed(1)+'%'))));
+    const src={};S.F.forEach(f=>{if(f.source&&!f.piece){const s=f.source.replace(/:\d+$/,'').replace(/^(\.\/)+/,'');src[s]=(src[s]||0)+1}});const top=Object.entries(src).sort((a,b)=>b[1]-a[1]);const J=S.J,mx=top.length?top[0][1]:1;const alg={};S.F.forEach(f=>(f.uses||'').split(', ').filter(Boolean).forEach(u=>alg[u]=(alg[u]||0)+1));
+    known.replaceChildren(...[...(J.notes||[]),J.guessed?'This file does not list its functions. They were found by following calls, so some starts and ends may be wrong.':null].filter(Boolean).map(t=>h('p',{cls:'hint',css:'padding:8px 12px 0;font-size:11.5px',text:cap(t)})),
+      ...(J.can&&J.can.length?[h('h3',{text:'What it can do'}),...J.can.map(([w,l])=>{const m=Math.max(...J.can.map(x=>x[1].reduce((a,b)=>a+b[1],0)));const t=l.reduce((a,b)=>a+b[1],0);return h('button',{cls:'li',title:l.map(x=>x[0]+' in '+x[1]).join(', '),onclick:()=>callsOf(w,l)},h('span',{text:w[0].toUpperCase()+w.slice(1)}),h('s',{css:`--w:${100*t/m}%`}),h('i',{text:t}))})]:[]),
+      ...(Object.keys(alg).length?[h('h3',{text:'Known algorithms inside'}),...Object.entries(alg).sort((a,b)=>b[1]-a[1]).map(([u,n])=>h('button',{cls:'li',onclick:()=>{mode(false);filt.value=u;order()}},h('span',{text:u}),h('i',{text:n})))]:[]),
+      ...(top.length?[h('h3',{text:num(top.length)+' source files named inside'}),...top.slice(0,200).map(([s,n])=>h('button',{cls:'li',title:s,onclick:()=>{mode(false);filt.value=s;order()}},h('span',{text:base(s)}),h('s',{css:`--w:${100*n/mx}%`}),h('i',{text:n})))]:[]),
+      ...(J.sections&&J.sections.length?[h('h3',{text:'Sections'}),...J.sections.map(([s,va,off,len])=>h('button',{cls:'li',onclick:()=>hexAt(off,s)},h('span',{text:s}),h('i',{text:size(len)})))]:[]))}
+  async function callsOf(what,l){fn.replaceChildren(head('Library','functions',what[0].toUpperCase()+what.slice(1)));const b=h('div',{cls:'scroll'});fn.append(b);for(const [n] of l)try{const t=await run('callers',[path,n],{json:true,...opt});const s=[...new Set(t.refs.map(r=>r.function))].map(a=>S.at.get(parseInt(a,16))).filter(Boolean);b.append(h('h3',{text:n}),...s.slice(0,60).map(link))}catch(e){}}
+  const label=f=>f.name||(f.hint?f.hint:'?');
+  const link=f=>h('button',{cls:'li mono',onclick:()=>pick(f)},h('span',{css:'color:var(--dim);flex:none',text:f.address}),h('span',{css:f.name?'color:#fff':'',text:label(f)}),h('i',{text:size(f.size)}));
+  function order(){const q=filt.value.trim().toLowerCase(),hx=/^0x[0-9a-f]+$/.test(q)?parseInt(q,16):null;S.V=S.F.filter(f=>(!S.lv||f.level===S.lv)&&(!q||(hx!=null&&hx>=f.a&&hx<f.a+f.size)||(f.name||'').toLowerCase().includes(q)||(f.hint||'').toLowerCase().includes(q)||(f.source||'').toLowerCase().includes(q)||(f.uses||'').toLowerCase().includes(q)||f.address.includes(q)));
+    const k=S.by,d=S.down?-1:1;if(k!=='address'||d<0)S.V.sort((a,b)=>d*(k==='name'?(label(a)==='?')-(label(b)==='?')||label(a).localeCompare(label(b)):k==='address'?a.a-b.a:a[k]-b[k]));$$('button',cols).forEach(b=>b.classList.toggle('on',b.dataset.k===k));S.set=(q||S.lv)?new Set(S.V):null;listEnd.textContent=S.set?num(S.V.length)+' of '+num(S.F.length):'';rows.scrollTop=0;rowsDraw();draw()}
+  filt.addEventListener('input',()=>{if(inText){clearTimeout(S.t);S.t=setTimeout(search,120)}else order()});filt.addEventListener('keydown',e=>{if(e.key==='Enter'&&!inText&&S.V[0])pick(S.V[0]);if(e.key==='Escape'){filt.value='';order();filt.blur()}});T.filter=()=>filt.focus();
+  const H=17,inner=h('div',{css:'position:relative'});rows.append(inner);rows.addEventListener('scroll',rowsDraw);
+  function rowsDraw(){inner.style.height=S.V.length*H+'px';const a=Math.max(0,Math.floor(rows.scrollTop/H)-4),n=Math.ceil(rows.clientHeight/H)+8;inner.replaceChildren(...S.V.slice(a,a+n).map((f,i)=>h('button',{cls:'row '+f.level+(S.sel===f?' on':''),css:`top:${(a+i)*H}px`,title:f.source||'',onclick:()=>pick(f)},h('span',{text:f.address.slice(2)}),h('span',{text:f.size}),h('span',{text:f.callers||''}),h('span',{text:label(f)+(f.name&&f.source?'   '+base(f.source):'')}))))}
+  // The wall: functions in the order they sit in the file, read down each column.
+  let G=null;function draw(){const b=wallC.parentElement.getBoundingClientRect();if(!b.width||!S.F.length)return;const dp=devicePixelRatio||1;wallC.width=b.width*dp;wallC.height=b.height*dp;const x=wallC.getContext('2d');x.scale(dp,dp);const N=S.F.length,W=b.width-20,HH=b.height-26;let lh=13,cw=112;const fits=(l,c)=>Math.ceil(N/Math.floor(HH/l))*c<=W;if(!fits(13,112)){cw=0;for(lh=7;lh>1;lh-=.5){const c=Math.floor(W/Math.ceil(N/Math.floor(HH/lh)));if(c>=(lh>5?60:lh>4?34:lh>3?22:lh>2?13:5)){cw=c;break}}if(cw)cw=W/Math.ceil(N/Math.floor(HH/lh));if(!cw){lh=1.5;cw=Math.max(2,W/Math.ceil(N/Math.floor(HH/lh)))}}const R=Math.floor(HH/lh);if(lh===13)cw=Math.min(260,Math.floor(W/Math.max(1,Math.ceil(N/R))));G={lh,cw,R};const words=lh>=12;x.font='400 10px Commit';x.textBaseline='middle';
+    for(let i=0;i<N;i++){const f=S.F[i],c=Math.floor(i/R),X=10+c*cw,Y=18+(i%R)*lh,hit=!S.set||S.set.has(f);x.globalAlpha=hit?1:.16;const len=Math.max(2,Math.min(1,(Math.log2(Math.max(4,f.size))-2)/12)*(cw-(cw>8?6:1)));x.fillStyle=S.set&&hit?'#fff':TONE[f.level];
+      if(words){const t=f.name||(f.hint?f.hint:f.address);x.fillStyle=f.level==='unknown'?'#5f6d7c':f.level==='described'?'#8b99a8':TONE[f.level];x.save();x.beginPath();x.rect(X,Y,cw-10,lh);x.clip();x.fillText(t,X,Y+lh/2);x.restore()}else x.fillRect(X,Y,len,Math.max(1,lh-(lh>4?2:lh>2.4?1:.5)))}
+    x.globalAlpha=1;x.fillStyle='#5f6d7c';x.font='400 9px Commit';let last=-99;for(let c=0;c*R<N;c++){const X=10+c*cw;if(X-last<72)continue;last=X;x.fillText(S.F[c*R].address.slice(2),X,9)}
+    const s=S.sel;if(s){const c=Math.floor(s.i/R),X=10+c*cw,Y=18+(s.i%R)*lh+lh/2;x.strokeStyle='#fff';x.lineWidth=1;x.globalAlpha=.55;x.beginPath();x.moveTo(0,Math.round(Y)+.5);x.lineTo(b.width,Math.round(Y)+.5);x.moveTo(Math.round(X)-4.5,0);x.lineTo(Math.round(X)-4.5,b.height);x.stroke();x.globalAlpha=1;x.fillStyle='#000';x.fillRect(X-9,Y-5,9,10);x.fillStyle='#fff';x.fillRect(X-9,Y-1,9,2);x.fillRect(X-5.5,Y-4.5,2,9);x.fillRect(X,Y-Math.max(lh,3)/2,cw-6,Math.max(lh,3));if(words){x.fillStyle='#000';x.font='400 10px Commit';x.save();x.beginPath();x.rect(X,Y-7,cw-10,14);x.clip();x.fillText(label(s)==='?'?s.address:label(s),X+2,Y+.5);x.restore()}}}
+  const hitAt=e=>{if(!G)return null;const b=wallC.getBoundingClientRect(),c=Math.floor((e.clientX-b.left-10)/G.cw),r=Math.floor((e.clientY-b.top-18)/G.lh);return r<0||r>=G.R||c<0?null:S.F[c*G.R+r]};
+  wallC.addEventListener('pointermove',e=>{const f=hitAt(e);wallC.style.cursor=f?'pointer':'';wallEnd.textContent=f?`${label(f)==='?'?'nothing known':label(f)}   ${f.address}   ${size(f.size)}`:''});wallC.addEventListener('pointerleave',()=>wallEnd.textContent='');wallC.addEventListener('click',e=>{const f=hitAt(e);f&&pick(f)});
+  T.key=e=>{const m={ArrowDown:1,ArrowUp:-1,j:1,k:-1}[e.key];if(m&&S.V.length){const i=S.V.indexOf(S.sel);pick(S.V[Math.max(0,Math.min(S.V.length-1,i+m))]);e.preventDefault()}if(e.key==='c'&&S.sel)check()};
+  // Along the file: how evenly each stretch uses the 256 byte values.
+  function off(a){const p=(S.J&&S.J.places||[]).find(p=>a>=p[0]&&a<p[0]+p[2]);return p?p[1]+a-p[0]:null}
+  function trace(){const b=traceC.parentElement.getBoundingClientRect();if(!b.width||!S.shape)return;const dp=devicePixelRatio||1;traceC.width=b.width*dp;traceC.height=b.height*dp;const x=traceC.getContext('2d');x.scale(dp,dp);const L=S.shape.line,W=b.width,HH=b.height,px=o=>o/S.shape.size*W,py=v=>HH-8-v/8*(HH-26);
+    x.font='400 9.5px Commit';x.textBaseline='middle';let end=-99;for(const [n,va,o,len] of S.J.sections||[]){if(len<S.shape.size/400)continue;x.fillStyle='#39444f';x.fillRect(Math.round(px(o)),0,1,HH);if(px(o)>end){x.fillStyle='#93a1b0';x.fillText(n,px(o)+4,9);end=px(o)+x.measureText(n).width+14}}
+    x.fillStyle='rgba(43,52,63,.55)';for(const f of S.J.places||[])if(f[3])x.fillRect(px(f[1]),18,px(f[2]),HH);x.strokeStyle='#fff';x.lineWidth=1.4;x.lineJoin='round';x.beginPath();L.forEach((v,i)=>{const X=(i+.5)*S.shape.step/S.shape.size*W;i?x.lineTo(X,py(v)):x.moveTo(X,py(v))});x.stroke();
+    if(S.sel){const o=off(S.sel.a);if(o!=null){const X=Math.round(px(o));x.fillStyle='#fff';x.fillRect(X,0,1,HH);x.fillRect(X-4,HH/2,9,1);const t=S.sel.address,w=x.measureText(t).width+8;const l=X+w+6>W?X-w-4:X+4;x.fillRect(l,HH-15,w,13);x.fillStyle='#000';x.fillText(t,l+4,HH-8)}}}
+  traceC.addEventListener('pointermove',e=>{if(!S.shape)return;const b=traceC.getBoundingClientRect(),o=Math.floor((e.clientX-b.left)/b.width*S.shape.size),v=S.shape.line[Math.floor(o/S.shape.step)];traceEnd.textContent=`byte ${num(o)}   ${v>7.8?'packed or encrypted':v<1?'padding':v>5?'code or dense data':'text or tables'}`});traceC.addEventListener('pointerleave',()=>traceEnd.textContent='');traceC.addEventListener('click',e=>{const b=traceC.getBoundingClientRect();hexAt(Math.floor((e.clientX-b.left)/b.width*S.shape.size)&~15,'Bytes')});
+  window.addEventListener('resize',()=>{if(cur===T){draw();trace();rowsDraw()}});document.fonts.ready.then(()=>cur===T&&draw());
+  // ---- one function
+  let body,verd,hang;
+  function pick(f,quiet){S.sel=f;const i=S.V.indexOf(f);if(i>=0){const y=i*H;if(y<rows.scrollTop||y>rows.scrollTop+rows.clientHeight-H)rows.scrollTop=y-rows.clientHeight/2}rowsDraw();draw();trace();
+    const T2=[['c','C code'],['m','Machine code'],['g','Flow'],['b','Bytes'],['r','Calls'],['t','Test and rewrite']];body=h('div',{cls:'scroll'});verd=h('div');hang=h('div',{cls:'hang'},...T2.map(([k,t])=>h('button',{'data-k':k,text:t,onclick:()=>tab(k)})));
+    fn.replaceChildren(head(f.address,size(f.size),f.name||'Not named yet',f.note?f.note:f.from?(/^(probably|only|split)/.test(f.from)?f.from:'name from '+f.from):f.hint||WHAT[f.level],true),hang,h('div',{cls:'sub',css:'height:auto;padding:5px 12px;gap:6px;flex-wrap:wrap'},h('button',{cls:'go',title:'Compile this C and run it against the original on random inputs, in a sandbox',onclick:check},'Compile and compare',h('kbd',{text:'c'})),h('button',{cls:'go',text:'With everything it calls',onclick:e=>{S.deep=!S.deep;e.target.classList.toggle('on',S.deep);S.tab='c';tab('c')}}),h('button',{cls:'go',text:'Name it',onclick:name})),verd,body);if(S.deep)$$('.go',fn)[1].classList.add('on');tab(S.tab)}
+  T.pick=pick;const who=f=>f.address;
+  async function tab(k){S.tab=k;$$('button',hang).forEach(b=>b.classList.toggle('on',b.dataset.k===k));const f=S.sel,b=body;b.replaceChildren();b.scrollTop=0;try{
+    if(k==='c'){const t=await run('decompile',[path,who(f)],{deep:S.deep,...opt});if(b===body&&S.tab==='c')b.replaceChildren(code(t))}
+    else if(k==='m'){const t=await run('show',[path,who(f)],{limit:4000,...opt});if(b===body&&S.tab==='m')b.replaceChildren(asm(t))}
+    else if(k==='g'){const [j,t]=await Promise.all([ask('/flow',{file:path,function:who(f),raw}),run('show',[path,who(f)],{limit:4000,...opt})]);if(b===body&&S.tab==='g'){b.replaceChildren(flow(j.out,t));const z=$('.flow button',b);if(z)b.scrollLeft=z.offsetLeft+z.offsetWidth/2-b.clientWidth/2}}
+    else if(k==='b'){const o=off(f.a);if(o==null)throw Error('This function has no bytes of its own in the file.');b.replaceChildren(await hex(o&~15,Math.min(65536,f.size+32),o,o+f.size))}
+    else if(k==='r'){const j=await run('callers',[path,who(f)],{json:true,...opt});const s=[...new Set(j.refs.map(r=>r.function))].map(a=>S.at.get(parseInt(a,16))).filter(Boolean);const c=await run('show',[path,who(f)],{limit:4000,...opt});const out=[...new Set([...c.matchAll(/\b(?:call|jmp|bl|b|jal|jalr|tail|bla)\s.*?\b(?:0x)?([0-9a-f]{3,16})\b/g)].map(m=>S.at.get(parseInt(m[1],16))).filter(x=>x&&x!==f))];const lib=[...new Set([...c.matchAll(/; (?:import )?([A-Za-z_][\w@.]*)$/gm)].map(m=>m[1]))].filter(n=>S.nm.get(n)===undefined).slice(0,40);
+      b.replaceChildren(h('h3',{text:s.length?`Called from ${s.length} function${s.length>1?'s':''}`:'Nothing in this file calls it directly'}),...s.map(link),h('h3',{text:out.length?`Calls ${out.length} function${out.length>1?'s':''}`:'Calls no other function here'}),...out.map(link),...(lib.length?[h('h3',{text:'Library and text'}),...lib.map(n=>h('div',{cls:'li mono',text:n}))]:[]))}
+    else b.replaceChildren(testing(f))}catch(e){if(b===body)say(b,e)}}
+  async function check(){if(!S.sel)return;S.tab!=='c'&&tab('c');verd.replaceChildren(h('div',{cls:'verdict'},'Compiling the C and running both on random inputs…'));const f=S.sel;try{const t=await run('decompile',[path,who(f)],{check:true,...opt});if(S.sel!==f)return;const l=t.split('\n').find(x=>/same|differ|not checked|check/i.test(x))||t.split('\n')[0];const same=/\bsame\b/i.test(l)&&!/differ|not checked/i.test(l);const m=l.replace(/^\/\/\s*/,'');verd.replaceChildren(h('div',{cls:'verdict '+(same?'flip':'no')},h('b',{text:same?'Same':/not checked|could not/i.test(l)?'Not checked':'Different'}),h('span',{text:m})))}catch(e){verd.replaceChildren(h('div',{cls:'verdict no'},h('b',{text:'Not checked'}),e.message))}}
+  function name(){const f=S.sel,n=h('input',{value:f.name||'',placeholder:'parse_header'}),y=h('input',{placeholder:'Reads the magic number, then the length'}),d=h('dialog',{},h('div',{cls:'head'},h('small',{},h('b',{text:f.address}),size(f.size)),h('h2',{text:'Name this function'})),h('div',{cls:'form'},h('label',{text:'Name'}),n,h('label',{text:'How you know'}),y,h('div',{cls:'acts'},h('button',{cls:'go',text:'Save name',onclick:async()=>{try{await run('note',[path,f.address,n.value,y.value].filter((x,i)=>i<3||x));d.close();await load();if(S.sel&&S.sel.a===f.a)pick(S.at.get(f.a))}catch(e){alertBox('Could not save the name',e.message)}}}),h('button',{cls:'go',text:'Cancel',onclick:()=>d.close()})),h('p',{cls:'hint',css:'grid-column:2',text:'The name is kept on this computer and also shows up in other builds that contain the same code.'})));document.body.append(d);d.addEventListener('close',()=>d.remove());d.showModal();n.focus()}
+  function testing(f){const sig=h('input',{placeholder:'u32(crc:u32, data:bytes, n:len(data))',value:S.sig&&S.sig[f.a]||''}),lang=h('select',{},...['python','javascript','go','rust','c','cpp','java','csharp','ruby','swift','kotlin','zig'].map(l=>h('option',{text:l}))),model=h('input',{placeholder:'claude -p',value:keep('model')||''}),cmd=h('input',{placeholder:'python3 my_version.py',value:keep('cmd')||''}),out=h('div',{cls:'scroll'});
+    run('decompile',[path,who(f)],opt).then(t=>{const all=[...t.matchAll(/^(?!static)([\w ]+?[ *]+)(\w+)\(([^)]*)\)\s*\{/gm)],m=all[all.length-1];if(!m||sig.value)return;const y=c=>/\*/.test(c)?'bytes':/double/.test(c)?'f64':/float/.test(c)?'f32':/void/.test(c)?'void':/bool/.test(c)?'u8':(q=>q?(q[1]?'u':'i')+q[2]:'i32')(c.match(/(u?)int(\d+)_t/));let buf='';sig.value=y(m[1])+'('+m[3].split(',').map(a=>a.trim()).filter(a=>a&&a!=='void').map(a=>{const q=a.match(/^(.*?)(\w+)$/),k=y(q[1]);const o=buf&&/^[ui](32|64)$/.test(k)?`${q[2]}:len(${buf})`:q[2]+':'+k;buf=k==='bytes'?q[2]:'';return o}).join(', ')+')'}).catch(()=>{});
+    const go=async(c,o)=>{(S.sig=S.sig||{})[f.a]=sig.value;out.replaceChildren(h('div',{cls:'empty',text:c==='rewrite'?'The model is writing. Each version is tested against the original until it matches.':'Running the original in the sandbox…'}));try{out.replaceChildren(h('pre',{text:await run(c,[path,who(f),sig.value],o)}))}catch(e){out.replaceChildren(h('pre',{text:e.message}))}};
+    return h('div',{css:'display:flex;flex-direction:column;height:100%'},h('div',{cls:'form'},h('label',{text:'Signature'}),sig,h('span'),h('div',{cls:'acts'},h('button',{cls:'go',text:'Make test cases',onclick:()=>go('cases',{limit:12,...opt})})),h('label',{text:'Rewrite in'}),lang,h('label',{text:'Model command'}),model,h('span'),h('div',{cls:'acts'},h('button',{cls:'go',text:'Rewrite with the model',onclick:()=>{keep('model',model.value);go('rewrite',{lang:lang.value,model:model.value||'claude -p',...opt})}})),h('label',{text:'Your own version'}),cmd,h('span'),h('div',{cls:'acts'},h('button',{cls:'go',text:'Check my version',onclick:()=>{keep('cmd',cmd.value);go('verify',{run:cmd.value,...opt})}}))),out)}
+  // ---- code on screen
+  const KW=new Set('if else for while do return switch case default break continue goto extern static const struct typedef void int char float double long short unsigned signed uint8_t uint16_t uint32_t uint64_t int8_t int16_t int32_t int64_t uintptr_t size_t bool sizeof union volatile'.split(' '));
+  const target=n=>{const m=n.match(/^(?:sub|fun)_([0-9a-f]+)$/);return m?S.at.get(parseInt(m[1],16)):S.nm.get(n)};
+  // The C keeps an address as the name where the file has none; show the name found for it.
+  const shown=(w,f)=>f&&/^sub_/.test(w)&&/^[A-Za-z_]\w*$/.test(f.name||'')?f.name:w;
+  function code(t){const top=h('pre');let p=top,box=null,held=0;const put=(line)=>{if(/^\/\/ (not translated|checked|same|differs|not checked)/.test(line)){p.append(h('span',{cls:'n',text:line.slice(3)}),'\n');return}const re=/(\/\/.*$)|("(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*')|([A-Za-z_]\w*)/g;let i=0,m;while((m=re.exec(line))){p.append(line.slice(i,m.index));i=re.lastIndex;if(m[1])p.append(h('span',{cls:'c',text:m[1]}));else if(m[2])p.append(h('span',{cls:'s',text:m[2]}));else if(KW.has(m[3]))p.append(h('span',{cls:'k',text:m[3]}));else{const f=line[i]==='('||/^sub_/.test(m[3])?target(m[3]):null;if(f&&f!==S.sel)p.append(h('button',{text:shown(m[3],f),title:f.address,onclick:()=>pick(f)}));else if(f||line[i]==='(')p.append(h('span',{cls:'f',text:shown(m[3],f)}));else p.append(m[3])}}p.append(line.slice(i)+'\n')};
+    for(const line of t.split('\n')){if(!held&&/^static inline /.test(line)){if(!box){box=h('details',{},h('summary'));box.n=0;top.append(box)}box.n++;held=1}p=held?box:top;put(line);if(held&&(/^}/.test(line)||/^static inline .*}\s*$/.test(line)))held=0}
+    $$('details',top).forEach(d=>d.firstChild.textContent=d.n===1?'1 small helper':d.n+' small helpers');return top}
+  function asm(t){const l=t.split('\n');const g=h('div',{cls:'asm'});let ok=0;for(const x of l.slice(1)){const m=x.match(/^\s*(>?)\s*([0-9a-f]+)\s\s(.*?)(?:\s+;\s(.*))?$/);if(!m){x&&g.append(h('div',{},h('span'),h('span',{text:x}),h('span')));continue}ok++;g.append(h('div',{},h('span',{},m[1]?h('span',{cls:'t',title:'a jump lands here',text:m[2]}):m[2]),h('span',{},...links(m[3])),h('span',{},...links(m[4]||'',1))))}return ok?g:h('pre',{text:t})}
+  // The flow of one function: straight pieces of code, and lines to where each goes next.
+  function flow(B,t){const L=[];for(const x of t.split('\n').slice(1)){const m=x.match(/^\s*>?\s*([0-9a-f]+)\s\s(.*?)(?:\s+;\s(.*))?$/);if(m)L.push([parseInt(m[1],16),m[3]?m[2]+'  '+m[3]:m[2]])}
+    const ix=new Map(B.map((b,i)=>[b[0],i])),st=B.map(b=>b[0]).sort((a,b)=>a-b),N=B.map(([a,to])=>{const e=st[st.indexOf(a)+1]||Infinity;return{a,to:to.map(x=>ix.get(x)).filter(x=>x!=null),lines:L.filter(l=>l[0]>=a&&l[0]<e),y:0}});if(!N.length)return h('div',{cls:'empty',text:'This function has no flow to draw.'});
+    const small=N.length>240,seen=new Array(N.length).fill(0),back=new Set(),post=[];const go=[[0,0]];seen[0]=1;while(go.length){const c=go[go.length-1],n=N[c[0]];if(c[1]<n.to.length){const k=n.to[c[1]++];if(seen[k]===1)back.add(c[0]+'>'+k);else if(!seen[k]){seen[k]=1;go.push([k,0])}}else{seen[c[0]]=2;post.push(c[0]);go.pop()}}N.forEach((n,i)=>{if(!seen[i])post.unshift(i)});post.reverse();for(const i of post)for(const k of N[i].to)if(!back.has(i+'>'+k)&&k!==i)N[k].y=Math.max(N[k].y,N[i].y+1);
+    const R=[];N.forEach((n,i)=>(R[n.y]=R[n.y]||[]).push(i));const pos=N.map(()=>0);R.forEach(r=>r.forEach((i,k)=>pos[i]=k));const pre=N.map(()=>[]);N.forEach((n,i)=>n.to.forEach(k=>pre[k].push(i)));for(let s=0;s<6;s++)R.forEach(r=>{const w=i=>{const p=(s&1?N[i].to:pre[i]).filter(q=>N[q].y!==N[i].y);return p.length?p.reduce((a,q)=>a+pos[q],0)/p.length:pos[i]};r.map(i=>[w(i),i]).sort((a,b)=>a[0]-b[0]).forEach((x,k)=>{r[k]=x[1];pos[x[1]]=k})});
+    const most=small?1:9;N.forEach(n=>{n.show=n.lines.slice(0,most);n.w=small?66:Math.min(300,Math.max(70,...n.show.map(l=>l[1].length*6.05+16)));n.h=small?16:23+n.show.length*13+(n.lines.length>most?13:0)});const wide=Math.max(...R.map(r=>r.reduce((a,i)=>a+N[i].w+26,0)));let Y=14;R.forEach(r=>{let X=30+(wide-r.reduce((a,i)=>a+N[i].w+26,0))/2;const H2=Math.max(...r.map(i=>N[i].h));r.forEach(i=>{N[i].X=X;N[i].Y=Y;X+=N[i].w+26});Y+=H2+34});
+    const NS='http://www.w3.org/2000/svg',svg=document.createElementNS(NS,'svg');svg.setAttribute('width',wide+90);svg.setAttribute('height',Y);svg.style.cssText='position:absolute;left:0;top:0;pointer-events:none';N.forEach((n,i)=>n.to.forEach((k,q)=>{const m=N[k],p=document.createElementNS(NS,'path'),x1=n.X+n.w*(n.to.length===2?(q?.7:.3):.5),y1=n.Y+n.h,x2=m.X+m.w/2,y2=m.Y,bk=m.y<=n.y;const lane=bk?Math.max(n.X+n.w,m.X+m.w)+10+((i*7)%14):0;const mid=y1+8+((i*5+q*6)%18);p.setAttribute('d',bk?`M${x1} ${y1}V${y1+7}H${lane}V${y2-8}H${x2}V${y2-1}`:`M${x1} ${y1}V${mid}H${x2}V${y2-1}`);p.setAttribute('fill','none');p.setAttribute('stroke',bk?'#fff':q&&n.to.length===2?'#64727f':'#a9b8c8');if(bk)p.setAttribute('stroke-width','2');svg.append(p);const a=document.createElementNS(NS,'path');a.setAttribute('d',`M${x2-3.5} ${y2-5}h7l-3.5 5z`);a.setAttribute('fill',bk?'#fff':'#a9b8c8');svg.append(a)}));
+    return h('div',{cls:'flow',css:`width:${wide+90}px;height:${Y}px`},svg,...N.map(n=>h('button',{css:`left:${n.X}px;top:${n.Y}px;width:${n.w}px;height:${n.h}px`,title:'Show in the machine code',onclick:async()=>{await tab('m');const x=[...body.querySelectorAll('.asm>div')].find(d=>d.firstChild.textContent===n.a.toString(16));if(x)x.firstChild.scrollIntoView({block:'center'})}},h('b',{text:n.a.toString(16)}),small?null:n.show.map(l=>h('span',{text:l[1]})),!small&&n.lines.length>most?h('i',{text:`${n.lines.length-most} more`}):null)))}
+  function links(s,names){const o=[];let i=0;const re=/0x([0-9a-f]{3,16})\b|\b[A-Za-z_][\w:.]{2,}/g;let m;while((m=re.exec(s))){const f=m[1]?S.at.get(parseInt(m[1],16)):names?S.nm.get(m[0]):null;if(!f||f===S.sel)continue;o.push(s.slice(i,m.index),h('button',{text:m[0],title:label(f),onclick:()=>pick(f)}));i=re.lastIndex}o.push(s.slice(i));return o}
+  async function hexAt(o,title){try{const x=await hex(o&~15,8192,-1,-1);fn.replaceChildren(head('byte '+num(o),'of '+num(S.shape?S.shape.size:0),title,'',true),h('div',{cls:'scroll'},x))}catch(e){say(fn,e)}}
+  const hex=(o,n,a,b)=>hexView(path,o,n,a,b);
+  load(true);return T}
+async function hexView(path,o,n,a,b){const j=(await ask('/bytes',{file:path,at:o,n})).out;const g=h('div',{cls:'hex'});for(let i=0;i<j.hex.length;i+=32){const r=j.hex.slice(i,i+32).match(/../g),at=j.at+i/2;const hx=h('span'),tx=h('span');r.forEach((x,k)=>{const on=at+k>=a&&at+k<b,c=parseInt(x,16),ch=c>31&&c<127?String.fromCharCode(c):'.';const s=(k===8?' ':'')+x+' ';if(on)hx.append(h('mark',{text:s}));else hx.append(s);tx.append(ch)});if(r.length<16)hx.append(' '.repeat((16-r.length)*3+(r.length<=8?1:0)));g.append(h('span',{text:at.toString(16).padStart(8,'0')}),hx,tx)}return g}
+// ---- firmware, archives, anything with parts
+function parts(path,w){
+  const right=h('section',{cls:'cell',css:'grid-area:1/3'}),tree=h('div',{cls:'tree'}),el=h('div',{cls:'view two'}),filt=h('input',{placeholder:'Name, kind or purpose','aria-label':'Filter parts'});let n=0;const all=[];
+  (function walk(p,ix,d){n++;all.push({p,ix,d});p.parts.forEach((q,i)=>walk(q,ix.concat(i),d+1))})(w,[],0);
+  const T=add({path,title:base(path),el,filter:()=>filt.focus()});
+  el.append(cell('grid-area:1/1',h('div',{cls:'head'},h('small',{},h('b',{text:size(w.size)}),num(n)+' parts'),h('h2',{text:'Parts inside'}),h('div',{cls:'key',css:'max-width:260px;margin-left:auto'},filt,h('kbd',{text:'f'}))),h('div',{cls:'scroll'},tree)),h('div',{cls:'r v',css:'grid-area:1/2;cursor:default'}),right);
+  const fill=()=>{const q=filt.value.toLowerCase();const v=all.filter(x=>!q||(x.p.name+' '+x.p.kind+' '+x.p.role+' '+x.p.info.join(' ')).toLowerCase().includes(q)).slice(0,3000);tree.replaceChildren(...v.map(x=>{const b=h('button',{cls:/empty|unknown|other data|^file$/.test(x.p.kind)?'quiet':'',onclick:()=>{$$('.on',tree).forEach(y=>y.classList.remove('on'));b.classList.add('on');one(x)}},h('span',{text:'0x'+x.p.at.toString(16)}),h('span',{text:'  '.repeat(q?0:x.d)+(x.p.name||x.p.kind)}),h('span',{text:x.p.name?x.p.kind:''}),h('span',{text:x.p.role}));return b}))};filt.addEventListener('input',fill);fill();
+  async function one(x){const p=x.p,ref=x.ix.length?path+'::#'+x.ix.join('.'):path;const b=h('div',{cls:'scroll'});const can=/ELF|UEFI|Windows|Mac program|class|Python|WebAssembly|driver|core|library|program|microcontroller|application|PEIM|code \(SEC\)/i.test(p.kind);
+    right.replaceChildren(head('0x'+p.at.toString(16),size(p.size),p.name||p.kind,undefined,true),h('div',{cls:'sub',css:'height:auto;padding:5px 12px;gap:6px;flex-wrap:wrap'},can?h('button',{cls:'go',text:'Open this part',onclick:()=>openPart(ref,p)}):null,p.parts.length?h('button',{cls:'go',text:'Save every part to a folder',onclick:()=>save(ref)}):null,h('button',{cls:'go',text:'Read as code',onclick:()=>rawBox(ref,p)})),h('div',{cls:'pad'},p.role?h('p',{css:'color:#fff;font-size:14px;margin-bottom:6px',text:cap(p.role)}):null,h('p',{cls:'hint',text:p.kind+(p.parts.length?', holding '+p.parts.length+' parts':'')}),...p.info.map(i=>h('p',{cls:'hint',text:cap(i)}))),b);
+    try{b.replaceChildren(await hexView(ref,0,4096,-1,-1))}catch(e){say(b,e)}}
+  async function openPart(ref,p){program(ref,{kind:p.kind,size:p.size,info:p.info,parts:[]});cur.title=p.name||p.kind;paint()}
+  function save(ref){const i=h('input',{value:path.replace(/::.*$/,'')+'.parts'}),d=h('dialog',{},h('div',{cls:'head'},h('h2',{text:'Save every part'})),h('div',{cls:'form'},h('label',{text:'To folder'}),i,h('div',{cls:'acts'},h('button',{cls:'go',text:'Save parts',onclick:async()=>{try{const t=await run('unpack',[ref,i.value]);d.close();alertBox('Saved',t)}catch(e){alertBox('Could not save the parts',e.message)}}}),h('button',{cls:'go',text:'Cancel',onclick:()=>d.close()}))));document.body.append(d);d.addEventListener('close',()=>d.remove());d.showModal()}
+  function rawBox(ref,p){const hint=(p.info.join(' ').match(/--raw (\w+)/)||[])[1];const s=h('select',{},...['arm','thumb','arm64','x64','x86','mips','mipsel','ppc','ppc64','ppc64le','riscv64','riscv32'].map(x=>h('option',{text:x,selected:x===hint}))),i=h('input',{value:'0x0'}),d=h('dialog',{},h('div',{cls:'head'},h('h2',{text:'Read as code'})),h('div',{cls:'form'},h('label',{text:'Processor'}),s,h('label',{text:'Loaded at'}),i,h('div',{cls:'acts'},h('button',{cls:'go',text:'Read it',onclick:()=>{d.close();program(ref,{kind:'bare code',size:p.size,info:[s.value],parts:[]},s.value+':'+i.value)}}),h('button',{cls:'go',text:'Cancel',onclick:()=>d.close()})),h('p',{cls:'hint',css:'grid-column:2',text:hint?'The processor was worked out from the bytes.':'Bare code does not say which processor it is for. If the list of functions comes out empty, try another.'})));document.body.append(d);d.addEventListener('close',()=>d.remove());d.showModal()}
+  one(all[0]);return T}
+// ---- a website
+async function site(u){u=u.trim();if(!u)return;if(!/^https?:/.test(u))u='https://'+u;const had=tabs.find(t=>t.path===u);if(had)return show(had);const el=h('div',{cls:'view sitew'}),T=add({path:u,title:new URL(u).host,el});el.append(cell('grid-area:1/1/6/6',h('div',{cls:'empty',text:'Reading the page and the files it names…'})));let s;try{s=await run('site',[u],{json:true})}catch(e){say(el.firstChild,e);return}
+  const tb=r=>h('table',{},h('tbody',{},...r.map(x=>h('tr',{},...x.map(y=>h('td',{},y))))));const big=(a,b)=>h('div',{css:'padding:10px 14px'},h('b',{css:'font:750 19px var(--sans);color:#fff;letter-spacing:-.02em;display:block',text:a}),h('span',{css:'color:var(--dim)',text:b}));const files=[...s.files].sort((a,b)=>b.size-a.size);
+  const view=h('section',{cls:'cell',css:'grid-area:5/1/6/6'});const fileBox=h('div',{cls:'scroll'});view.append(head(num(files.length),'files','What the page loads'),fileBox);
+  const codeBox=(f)=>{const b=h('div',{cls:'scroll'},h('div',{cls:'empty',text:'Laying out the code…'})),d=h('dialog',{css:'width:min(1100px,94vw);height:86vh'},h('div',{css:'display:flex;flex-direction:column;height:100%'},h('div',{cls:'head'},h('small',{},h('b',{text:size(f.size)}),f.kind),h('h2',{cls:'raw',text:f.url.split('/').pop().slice(0,80)}),h('button',{cls:'go',css:'margin-left:auto',text:'Close',onclick:()=>d.close()})),b));document.body.append(d);d.addEventListener('close',()=>d.remove());d.showModal();run('site',[u,f.url],{limit:6000}).then(t=>b.replaceChildren(h('pre',{text:t}))).catch(e=>say(b,e))};
+  fileBox.append(...files.map(f=>h('button',{cls:'li mono',disabled:!f.size,onclick:()=>codeBox(f)},h('span',{css:'color:var(--dim);flex:0 0 44px',text:f.kind}),h('span',{css:'color:#fff',text:f.url}),h('i',{text:f.size?size(f.size)+(f.sources?'   from '+f.sources.length+' source files':''):f.note}))));
+  el.replaceChildren(cell('grid-area:1/1/2/6',h('div',{css:'display:flex;flex-wrap:wrap;align-items:center'},big(s.title||s.url,(s.about||s.url).slice(0,150)),h('div',{css:'margin-left:auto;display:flex'},big(String(s.status),'answer'),big(s.protocol,'protocol'),big(Math.round(s.ms)+' ms','to answer'),big(size(s.size+files.reduce((a,f)=>a+f.size,0)),'in all')))),h('div',{cls:'r h',css:'grid-area:2/1/3/6;cursor:default'}),
+   cell('grid-area:3/1',head(num(s.built.length),'found','Built with'),h('div',{cls:'scroll'},s.built.length?tb(s.built.map(b=>[b.name,b.what,b.seen])):h('div',{cls:'empty',text:'Nothing recognised. It is probably written by hand.'}),s.outside.length?h('h3',{text:'Outside companies it talks to'}):null,tb(s.outside.map(o=>[o.name||o.host,o.what||'',o.host])),s.addresses.length?h('h3',{text:'Its own data addresses, named in its scripts'}):null,...s.addresses.map(a=>h('div',{cls:'li mono',text:a})))),h('div',{cls:'r v',css:'grid-area:3/2;cursor:default'}),
+   cell('grid-area:3/3',head(num(s.colors.length),'colours','How it looks'),h('div',{cls:'scroll'},h('div',{cls:'sw'},...s.colors.map(([c,n])=>{const l=c[0]==='#'?(parseInt(c.slice(1,3),16)*.299+parseInt(c.slice(3,5),16)*.587+parseInt(c.slice(5,7),16)*.114):150;return h('button',{css:`background:${/^[#a-z(). \d%-]+$/i.test(c)?c:'#000'};color:${l>140?'#000':'#fff'}`,title:'Copy '+c+', used '+n+' times',text:c.length>9?c.split('(')[0]:c,onclick:()=>navigator.clipboard&&navigator.clipboard.writeText(c)})})),s.fonts.length?h('h3',{text:'Fonts'}):null,...s.fonts.map(f=>h('div',{cls:'li'},h('span',{css:'color:#fff',text:f[0]}),h('i',{text:f[1]}))),s.widths.length?h('h3',{text:'Layout changes at'}):null,h('div',{cls:'li mono',text:s.widths.map(x=>x[0]).join('   ')}),s.variables.length?h('h3',{text:'Design variables'}):null,...s.variables.slice(0,300).map(v=>h('div',{cls:'li mono'},h('span',{css:'color:#fff',text:v[0]}),h('i',{css:'overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:0 1 auto',text:v[1]}))))),h('div',{cls:'r v',css:'grid-area:3/4;cursor:default'}),
+   cell('grid-area:3/5',head(s.protection.filter(p=>p.value).length+' of '+s.protection.length,'set','Protection and contents'),h('div',{cls:'scroll'},tb(s.protection.map(p=>[p.value?'Set':'Missing',p.header,p.what])),s.cookies.length?h('h3',{text:'Cookies'}):null,tb(s.cookies.map(c=>[c[0],c[1]||'no limits set'])),h('h3',{text:'On the page'}),s.drawn_by_scripts?h('p',{cls:'hint',css:'padding:2px 12px',text:'The page draws itself with scripts. This is what it holds before they run.'}):null,h('div',{cls:'li',css:'white-space:normal',text:s.counts.filter(c=>c[1]).map(c=>num(c[1])+' '+c[0]).join(', ')}),...s.headings.map(([l,t])=>h('div',{cls:'li',css:`padding-left:${12+(l-1)*12}px`},h('span',{css:l<3?'color:#fff':'',text:t}))),h('h3',{text:'What the server says'}),...s.headers.map(x=>h('div',{cls:'li mono'},h('span',{css:'flex:none;color:var(--dim)',text:x[0]}),h('span',{text:x[1]}))))),
+   h('div',{cls:'r h',css:'grid-area:4/1/5/6;cursor:default'}),view)}
+// ---- plain answers
+function text(title,path,name,get){const b=h('div',{cls:'scroll'},h('div',{cls:'empty',text:'Working…'})),el=h('div',{cls:'view one'},cell('',head(title,'',name),b)),T=add({path,title,el});get().then(t=>b.replaceChildren(h('pre',{text:typeof t==='string'?t:JSON.stringify(t,null,1)}))).catch(e=>say(b,e));return T}
+function compare(){const now=cur&&cur.S?cur.path:'',a=h('input',{value:now,placeholder:'Older file'}),b=h('input',{placeholder:'Newer file'}),d=h('dialog',{},h('div',{cls:'head'},h('h2',{text:'Compare two files'})),h('div',{cls:'form'},h('label',{text:'Older'}),a,h('label',{text:'Newer'}),b,h('div',{cls:'acts'},h('button',{cls:'go',text:'Compare programs',onclick:()=>go('diff')}),h('button',{cls:'go',text:'Compare model weights',onclick:()=>go('model-diff')}),h('button',{cls:'go',text:'Cancel',onclick:()=>d.close()})),h('p',{cls:'hint',css:'grid-column:2',text:'Shows what really changed. Code that only moved to another address is left out.'})));const go=c=>{const x=a.value,y=b.value;d.close();text(base(x)+' and '+base(y),null,'What changed',()=>run(c,[x,y],{limit:200}))};document.body.append(d);d.addEventListener('close',()=>d.remove());d.showModal();(now?b:a).focus()}
+function publish(){const p=h('input',{placeholder:'Folder that holds index.html',value:keep('pub')||''}),n=h('input',{placeholder:'my-site'}),out=h('div',{cls:'scroll'}),go=h('button',{cls:'go',text:'Put online',disabled:true}),el=h('div',{cls:'view one'},cell('',head('Your own','pages','Publish to Cloudflare'),h('div',{cls:'form',css:'max-width:760px'},h('label',{text:'Folder'}),p,h('label',{text:'Site name'}),n,h('div',{cls:'acts'},h('button',{cls:'go',text:'See what would go online',onclick:plan}),go),h('p',{cls:'hint',css:'grid-column:2',text:'The first time, Cloudflare opens its own sign-in page in your browser. Your account stays between you and Cloudflare. Keys, .env files and other private files are left out.'})),out));
+  async function plan(){go.disabled=true;keep('pub',p.value);try{const j=(await ask('/plan',{path:p.value,name:n.value})).out;n.value=j.name;out.replaceChildren(h('pre',{text:`${j.files} files, ${size(j.size)}\nwill be public at https://${j.name}.pages.dev, or a similar name if that one is taken\n`+(j.held.length?'\nLeft out:\n  '+j.held.join('\n  '):'')}));go.disabled=false}catch(e){say(out,e)}}
+  go.onclick=async()=>{go.disabled=true;const pre=h('pre');out.replaceChildren(pre);try{const r=await fetch('/publish',{method:'POST',headers:{'X-Sqetch':KEY},body:JSON.stringify({path:p.value,name:n.value})}),rd=r.body.getReader(),dc=new TextDecoder();for(;;){const {done,value}=await rd.read();if(done)break;for(const s of dc.decode(value,{stream:true}).split(/(https:\/\/[^\s]+)/))pre.append(/^https:/.test(s)?h('a',{href:s,target:'_blank',rel:'noopener noreferrer',css:'color:#fff',text:s}):s)}}catch(e){pre.append('\n'+e.message)}go.disabled=false};
+  add({title:'Publish',el})}
+// ---- any command
+const words=s=>[...s.matchAll(/"([^"]*)"|'([^']*)'|(\S+)/g)].map(m=>m[1]??m[2]??m[3]);
+const cmd=$('#cmd');cmd.addEventListener('keydown',e=>{if(e.key==='Escape')cmd.blur();if(e.key!=='Enter'||!cmd.value.trim())return;let w=words(cmd.value);if(w[0]==='ere')w.shift();const o={};const tail=w.indexOf('--');if(tail>=0){o.run=w.splice(tail+1).map(quote).join(' ');w.pop()}for(const k of ['json','deep','check']){const i=w.indexOf('--'+k);if(i>=0){w.splice(i,1);o[k]=true}}for(const k of ['limit','seed','rounds','lang','model','raw','out']){const i=w.indexOf('--'+k);if(i>=0)o[k]=/^(limit|seed|rounds)$/.test(k)?+w.splice(i,2)[1]:w.splice(i,2)[1]}const c=w.shift();
+  if(!/^(report|functions|find|callers|show|decompile|diff|cases|verify|rewrite|identify|unpack|model|model-diff|site|learn|note|stats)$/.test(c)){if(c==='publish')return publish();return goto(c)}
+  if(c==='site'&&!o.json&&w.length===1){cmd.value='';return site(w[0])}
+  // A command without a file means the file that is open.
+  if(cur&&cur.S&&!/^(stats|site|model|model-diff|diff)$/.test(c)&&!(w[0]&&/[\\/]/.test(w[0])))w.unshift(cur.path);const l=cmd.value;cmd.value='';cmd.blur();text(l,null,c[0].toUpperCase()+c.slice(1),()=>run(c,w,o))});
+document.addEventListener('keydown',e=>{if(e.target.matches('input,select')||e.ctrlKey||e.metaKey||e.altKey||$('dialog[open]'))return;if(e.key==='/'){e.preventDefault();cmd.focus()}else if(e.key==='f'&&cur&&cur.filter){e.preventDefault();cur.filter()}else if(cur&&cur.key)cur.key(e)});
+$('#mark').onclick=()=>show(null);$('#nav').onclick=e=>{const g=e.target.dataset.go;if(g==='open'){show(null);dirIn.focus();dirIn.select()}if(g==='compare')compare();if(g==='publish')publish();if(g==='stats')text('Speed',null,'How fast it has been',()=>run('stats',[]))};
+// ---- dropping files
+let over=0;addEventListener('dragenter',e=>{e.preventDefault();over++;$('#drop').classList.add('on')});addEventListener('dragleave',()=>{if(--over<=0){over=0;$('#drop').classList.remove('on')}});addEventListener('dragover',e=>e.preventDefault());
+addEventListener('drop',async e=>{e.preventDefault();over=0;$('#drop').classList.remove('on');for(const f of e.dataTransfer.files)try{open((await ask('/drop?name='+encodeURIComponent(f.name),null,f)).out)}catch(x){alertBox('Could not take '+f.name,x.message)}});
+show(null);list('');if(!KEY)alertBox('This window is not signed in','Start it again from a terminal with: ere gui');else if(frag.get('f'))open(frag.get('f'));
+</script>
+</body>
+</html>

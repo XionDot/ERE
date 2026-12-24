@@ -1,0 +1,10 @@
+target/
+__pycache__/
+baseline.json
+.DS_Store
+.wrangler/
+node_modules/
+.env*
+# The ready-made programs are attached to each GitHub release and served from sqetch.ai/get
+bin/
+site/get/

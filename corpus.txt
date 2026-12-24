@@ -1,0 +1,2 @@
+# One path per line. check.py tests every file here, plus a few system programs.
+# Add the binaries you actually work on: ERE is tuned for whatever is in this list.
