@@ -139,7 +139,7 @@ Or ask in Claude Code: *"Use ere on /usr/bin/git. What can it do, and what is st
 
 ## What it opens
 
-| | |
+| Kind | Formats |
 | :--- | :--- |
 | **Programs** | Linux, Windows and Mac, on x86, x86-64, ARM, ARM64, RISC-V, MIPS and PowerPC |
 | **Bytecode** | Python 3.6 to 3.14, Java, WebAssembly |
