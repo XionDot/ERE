@@ -25,7 +25,7 @@ When the user wants a function ported, cleaned up, or rewritten in another langu
 2. `cases FILE FN SIG` to see the behaviour as concrete input→output examples. Read these to understand what the function does.
 3. Write the reimplementation yourself (or any way the user likes).
 4. `verify FILE FN SIG -- <command that runs your code>` checks it on fresh, unseen cases and shows the first differing inputs. Fix and repeat until it says PASS.
-5. Or let an LLM do steps 3–4 in a loop with `rewrite FILE FN SIG --lang L --model "<cmd>"` — the model is any command that reads a prompt and prints code (see MODELS.md). It is tied to no provider.
+5. Or let an LLM do steps 3–4 in a loop with `rewrite FILE FN SIG --lang L --model "<cmd>"` — the model is any command that reads a prompt and prints code, or a service as `https://host/v1#model` with its key in `SQETCH_API_KEY` (see MODELS.md). It is tied to no provider.
 
 A PASS means the rewrite matched the original on every generated case, including the branches the generator reached (`cases` reports coverage). It is strong evidence, not a proof for all inputs; mention any instructions the sandbox could not run, which `cases` lists.
 

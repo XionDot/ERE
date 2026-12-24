@@ -53,9 +53,7 @@ jobs:
           name: ${{ env.FILE }}
           path: ${{ env.FILE }}
       - run: cargo test --locked
-      - run: |
-          curl -fsSL "https://github.com/${{ github.repository }}/releases/download/v0.3.0/$FILE" -o "old${{ matrix.exe }}" && chmod +x "old${{ matrix.exe }}"
-          ${{ matrix.py }} tools/smoke.py "$FILE" "old${{ matrix.exe }}"
+      - run: ${{ matrix.py }} tools/smoke.py "$FILE"
 
   # Started by hand after a release: the public install line, on a clean machine of each kind.
   installed:

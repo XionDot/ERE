@@ -46,7 +46,8 @@ try:
         except urllib.error.HTTPError as e: return e.code, ""
     question = json.dumps({"cmd": "report", "args": [str(lib)], "opt": {}}).encode()
     check("the app opens", ask("/", {})[0] == 200)
-    check("the app refuses a stranger", ask("/run", {}, question)[0] == 403)
+    # Without a body: the app hangs up on a stranger before reading one, and the refusal can get lost with it.
+    check("the app refuses a stranger", ask("/run", {}, b"")[0] == 403)
     check("the app answers its window", '"ok":true' in ask("/run", {"x-sqetch": key}, question)[1])
 finally:
     app.kill()

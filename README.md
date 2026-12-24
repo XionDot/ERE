@@ -30,7 +30,7 @@ curl -fsSL https://sqetch.ai/install.sh | sh
 irm https://sqetch.ai/install.ps1 | iex
 ```
 
-Then type `ere gui`. That is all: one program of 8 to 9 MB in your own user folder, no admin rights, no project to set up, no index to build. The engine is called ERE, so the command is `ere`.
+Then type `ere gui`. That is all: one program of 8 to 10 MB in your own user folder, no admin rights, no project to set up, no index to build. The engine is called ERE, so the command is `ere`.
 
 <details>
 <summary><b>Other ways to install</b></summary>
@@ -104,7 +104,7 @@ And it does not keep you waiting.
 
 <br>
 
-- **Rewrite a function in any language, and test it.** `cases` records what the original does, `verify` tests your version on fresh inputs, and `rewrite` has a language model try until it matches. Any model that runs from a command works, see [MODELS.md](MODELS.md).
+- **Rewrite a function in any language, and test it.** `cases` records what the original does, `verify` tests your version on fresh inputs, and `rewrite` has a language model try until it matches. Use any model, through its API or a command, see [MODELS.md](MODELS.md).
 - **Keep what you work out.** `note` names a function, and the name follows the same code into later builds. `learn` picks up names from a build that has symbols.
 - **Get C that compiles on its own.** `decompile --deep` adds everything the function calls.
 - **Look at a part inside a file.** `ere functions firmware.fd::DxeCore` or `ere show app.jar::com/example/Main.class main`. For bare code that says nothing about itself, add `--raw thumb:0x8000000`.
@@ -178,7 +178,7 @@ Newer versions of opencode also need `--global` before the `--`. On Windows, the
 - **Your files stay yours.** They are only read, and nothing leaves your computer unless you ask for it: a website to look at, a page to publish, or code for a model to rewrite.
 - **Lost names stay lost.** The C is written to do what the original does. It does not read like the source did.
 - **Locked means locked.** Encrypted or packed code is reported as that, not opened.
-- **Mac and Windows are new.** The full tests ran on Linux. The Apple silicon program has had a short check on a Mac, where `--check` still often says "not checked". The Intel Mac and Windows programs have not been run on such a machine yet.
+- **Mac and Windows are new.** The full tests ran on Linux. The Mac and Windows programs pass a shorter check on their own systems. On a Mac, `--check` still often says "not checked".
 
 <details>
 <summary><b>All the limits</b></summary>
